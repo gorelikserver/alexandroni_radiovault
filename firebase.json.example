@@ -1,0 +1,94 @@
+# Firebase Configuration
+
+This file should contain your Firebase configuration for hosting.
+
+## Setup Instructions
+
+1. Install Firebase CLI:
+   ```bash
+   npm install -g firebase-tools
+   ```
+
+2. Login to Firebase:
+   ```bash
+   firebase login
+   ```
+
+3. Initialize Firebase Hosting:
+   ```bash
+   firebase init hosting
+   ```
+
+4. Configure this file with your settings:
+   - Select your Firebase project
+   - Set public directory to: `build/web`
+   - Configure as single-page app: Yes
+   - Set up automatic builds: No (handled by GitHub Actions)
+
+5. Example configuration:
+
+```json
+{
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(jpg|jpeg|gif|png|svg|webp|js|css|woff|woff2)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## Multiple Environments
+
+For staging/production separation:
+
+```json
+{
+  "hosting": [
+    {
+      "target": "production",
+      "public": "build/web",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+    },
+    {
+      "target": "staging",
+      "public": "build/web",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+    }
+  ]
+}
+```
+
+Then apply targets:
+```bash
+firebase target:apply hosting production your-project-id
+firebase target:apply hosting staging your-project-id-staging
+```

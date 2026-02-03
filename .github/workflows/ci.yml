@@ -1,0 +1,56 @@
+name: CI - Continuous Integration
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  analyze-and-test:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+          cache: true
+          
+      - name: Get dependencies
+        run: flutter pub get
+        
+      - name: Verify formatting
+        run: dart format --set-exit-if-changed .
+        
+      - name: Analyze code
+        run: flutter analyze --fatal-infos
+        
+      - name: Run unit tests
+        run: flutter test --coverage --reporter expanded
+        
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+          
+      - name: Check test coverage threshold
+        run: |
+          if [ -f coverage/lcov.info ]; then
+            total_lines=$(grep -c "^DA:" coverage/lcov.info || echo 0)
+            covered_lines=$(grep "^DA:" coverage/lcov.info | grep -c ",0$" || echo 0)
+            if [ "$total_lines" -gt 0 ]; then
+              coverage=$((100 - (covered_lines * 100 / total_lines)))
+              echo "Code coverage: $coverage%"
+              if [ "$coverage" -lt 20 ]; then
+                echo "Warning: Coverage is below 20%"
+              fi
+            fi
+          fi
