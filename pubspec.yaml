@@ -1,0 +1,82 @@
+name: radio_inventory
+description: Radio device inventory management system with Hebrew RTL support
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  flutter_riverpod: ^2.4.0
+
+  # Backend
+  supabase_flutter: ^2.0.0
+
+  # Media & Files
+  image_picker: ^1.0.4
+  file_picker: ^6.1.1
+  cached_network_image: ^3.3.0
+  image: ^4.1.0
+
+  # Signatures
+  signature: ^5.4.0
+
+  # QR & Barcode
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^3.5.2
+
+  # PDF Generation
+  pdf: ^3.10.7
+
+  # CSV Export
+  csv: ^6.0.0
+
+  # Web utilities
+  universal_html: ^2.2.4
+  path_provider: ^2.1.1
+
+  # Localization & Formatting
+  intl: ^0.20.2
+  flutter_localizations:
+    sdk: flutter
+
+  # Charts & Analytics
+  fl_chart: ^0.65.0
+
+  # Storage & Connectivity
+  shared_preferences: ^2.2.2
+  connectivity_plus: ^5.0.2
+
+  # Permissions
+  permission_handler: ^11.1.0
+
+  # Utilities
+  uuid: ^4.2.2
+  dartz: ^0.10.1
+  equatable: ^2.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  mocktail: ^1.0.3
+
+flutter:
+  uses-material-design: true
+
+  # Hebrew fonts
+  fonts:
+    - family: Heebo
+      fonts:
+        - asset: assets/fonts/Heebo-Regular.ttf
+        - asset: assets/fonts/Heebo-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Heebo-Light.ttf
+          weight: 300
+
+  assets:
+    - assets/images/
