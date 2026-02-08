@@ -33,13 +33,15 @@ Future<void> initializeSharedPreferences() async {
 final deviceRepositoryProvider = Provider<DeviceRepository>((ref) {
   return DeviceRepositoryImpl(
     remoteDataSource: DeviceRemoteDataSource(),
-    localDataSource: DeviceLocalDataSource(ref.watch(sharedPreferencesProvider)),
+    localDataSource:
+        DeviceLocalDataSource(ref.watch(sharedPreferencesProvider)),
     networkInfo: ref.watch(networkInfoProvider),
   );
 });
 
 /// Device allocation datasource provider
-final deviceAllocationDataSourceProvider = Provider<DeviceAllocationRemoteDataSource>((ref) {
+final deviceAllocationDataSourceProvider =
+    Provider<DeviceAllocationRemoteDataSource>((ref) {
   return DeviceAllocationRemoteDataSource();
 });
 
@@ -58,7 +60,8 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<Device>>> {
     final result = await _repository.getDevices();
 
     result.fold(
-      (failure) => state = AsyncValue.error(failure.message, StackTrace.current),
+      (failure) =>
+          state = AsyncValue.error(failure.message, StackTrace.current),
       (devices) => state = AsyncValue.data(devices),
     );
   }
@@ -75,7 +78,8 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<Device>>> {
     final result = await _repository.searchDevices(query);
 
     result.fold(
-      (failure) => state = AsyncValue.error(failure.message, StackTrace.current),
+      (failure) =>
+          state = AsyncValue.error(failure.message, StackTrace.current),
       (devices) => state = AsyncValue.data(devices),
     );
   }
@@ -87,7 +91,8 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<Device>>> {
     final result = await _repository.getDevicesByStatus(status);
 
     result.fold(
-      (failure) => state = AsyncValue.error(failure.message, StackTrace.current),
+      (failure) =>
+          state = AsyncValue.error(failure.message, StackTrace.current),
       (devices) => state = AsyncValue.data(devices),
     );
   }
@@ -157,13 +162,13 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<Device>>> {
   }) async {
     try {
       final remoteDataSource = DeviceRemoteDataSource();
-      
+
       // Parse status string to enum
       final status = DeviceStatus.values.firstWhere(
         (s) => s.name == newStatus,
         orElse: () => DeviceStatus.available,
       );
-      
+
       await remoteDataSource.updateDeviceStatus(
         deviceId: deviceId,
         newStatus: status,
@@ -175,14 +180,16 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<Device>>> {
       await loadDevices();
       return true;
     } catch (e) {
-      state = AsyncValue.error('Failed to update device status: $e', StackTrace.current);
+      state = AsyncValue.error(
+          'Failed to update device status: $e', StackTrace.current);
       return false;
     }
   }
 }
 
 /// Devices provider
-final devicesProvider = StateNotifierProvider<DevicesNotifier, AsyncValue<List<Device>>>(
+final devicesProvider =
+    StateNotifierProvider<DevicesNotifier, AsyncValue<List<Device>>>(
   (ref) {
     return DevicesNotifier(ref.watch(deviceRepositoryProvider));
   },
@@ -231,7 +238,8 @@ final deviceStatsProvider = Provider<Map<String, int>>((ref) {
 final selectedDeviceProvider = StateProvider<Device?>((ref) => null);
 
 /// Department devices provider - for regular users to see their department's inventory
-final departmentDevicesProvider = FutureProvider.autoDispose.family<List<Device>, String>(
+final departmentDevicesProvider =
+    FutureProvider.autoDispose.family<List<Device>, String>(
   (ref, department) async {
     final remoteDataSource = DeviceRemoteDataSource();
     try {
@@ -249,9 +257,10 @@ final allDevicesProvider = Provider<AsyncValue<List<Device>>>((ref) {
 });
 
 /// User devices provider - automatically filters based on current user's role and department
-final userDevicesProvider = FutureProvider.autoDispose<List<Device>>((ref) async {
+final userDevicesProvider =
+    FutureProvider.autoDispose<List<Device>>((ref) async {
   final currentUser = ref.watch(currentUserProvider);
-  
+
   if (currentUser == null) return [];
 
   // Admin and storekeeper see all devices
@@ -280,7 +289,8 @@ final userDevicesProvider = FutureProvider.autoDispose<List<Device>>((ref) async
 });
 
 /// User allocations provider - get allocations for a specific user
-final userAllocationsProvider = FutureProvider.autoDispose.family<List<DeviceAllocation>, String>(
+final userAllocationsProvider =
+    FutureProvider.autoDispose.family<List<DeviceAllocation>, String>(
   (ref, userId) async {
     final dataSource = ref.watch(deviceAllocationDataSourceProvider);
     try {
@@ -310,7 +320,8 @@ final departmentAllocationsProvider = FutureProvider.autoDispose.family<
 );
 
 /// Department statistics provider - calculates stats for a specific department
-final departmentStatsProvider = Provider.autoDispose.family<Map<String, int>, String>(
+final departmentStatsProvider =
+    Provider.autoDispose.family<Map<String, int>, String>(
   (ref, department) {
     final devicesAsync = ref.watch(departmentDevicesProvider(department));
 

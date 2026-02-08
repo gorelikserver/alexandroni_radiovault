@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/notification_remote_datasource.dart';
 import '../../data/repositories/notification_repository_impl.dart';
+import '../../data/services/notification_service.dart';
 import '../../domain/entities/notification.dart';
 import '../../domain/repositories/notification_repository.dart';
 import 'auth_provider.dart';
@@ -110,4 +111,15 @@ final notificationControllerProvider =
     ref.watch(notificationRepositoryProvider),
     ref,
   );
+});
+
+/// Provider for the push notification service
+final pushNotificationServiceProvider = Provider<NotificationService>((ref) {
+  return NotificationService();
+});
+
+/// Provider for push notification logs
+final pushNotificationLogsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final notificationService = ref.watch(pushNotificationServiceProvider);
+  return await notificationService.getNotificationLogs();
 });

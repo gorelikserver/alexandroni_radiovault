@@ -109,7 +109,7 @@ class DeviceDetailScreen extends ConsumerWidget {
                                 ),
                               ),
                             );
-                            
+
                             // Refresh devices if status was updated
                             if (result == true) {
                               ref.read(devicesProvider.notifier).refresh();

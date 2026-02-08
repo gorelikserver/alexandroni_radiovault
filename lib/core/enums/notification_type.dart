@@ -8,10 +8,14 @@ enum NotificationType {
   transactionPending,
   transactionSigned,
   transactionCompleted,
+  transactionRequest,
+  signatureRequired,
+  campaignAssigned,
   lowStock,
   userAdded,
   userUpdated,
-  systemAlert;
+  systemAlert,
+  general;
 
   String get displayName {
     switch (this) {
@@ -27,6 +31,12 @@ enum NotificationType {
         return 'העברה נחתמה';
       case NotificationType.transactionCompleted:
         return 'העברה הושלמה';
+      case NotificationType.transactionRequest:
+        return 'בקשת העברה';
+      case NotificationType.signatureRequired:
+        return 'נדרשת חתימה';
+      case NotificationType.campaignAssigned:
+        return 'שובצת למבצע';
       case NotificationType.lowStock:
         return 'מלאי נמוך';
       case NotificationType.userAdded:
@@ -35,6 +45,8 @@ enum NotificationType {
         return 'משתמש עודכן';
       case NotificationType.systemAlert:
         return 'התראת מערכת';
+      case NotificationType.general:
+        return 'הודעה כללית';
     }
   }
 
@@ -48,6 +60,12 @@ enum NotificationType {
         return Colors.blue;
       case NotificationType.deviceDeleted:
         return Colors.red;
+      case NotificationType.transactionRequest:
+        return Colors.blue;
+      case NotificationType.signatureRequired:
+        return Colors.orange;
+      case NotificationType.campaignAssigned:
+        return Colors.purple;
       case NotificationType.transactionPending:
         return Colors.orange;
       case NotificationType.transactionSigned:
@@ -57,6 +75,8 @@ enum NotificationType {
       case NotificationType.lowStock:
       case NotificationType.systemAlert:
         return Colors.red;
+      case NotificationType.general:
+        return Colors.grey;
     }
   }
 
@@ -74,6 +94,12 @@ enum NotificationType {
         return Icons.edit;
       case NotificationType.transactionCompleted:
         return Icons.check_circle;
+      case NotificationType.transactionRequest:
+        return Icons.assignment;
+      case NotificationType.signatureRequired:
+        return Icons.draw;
+      case NotificationType.campaignAssigned:
+        return Icons.campaign;
       case NotificationType.lowStock:
         return Icons.warning;
       case NotificationType.userAdded:
@@ -82,6 +108,8 @@ enum NotificationType {
         return Icons.person;
       case NotificationType.systemAlert:
         return Icons.notifications_active;
+      case NotificationType.general:
+        return Icons.info;
     }
   }
 
@@ -100,6 +128,12 @@ enum NotificationType {
         return NotificationType.transactionSigned;
       case 'transaction_completed':
         return NotificationType.transactionCompleted;
+      case 'transaction_request':
+        return NotificationType.transactionRequest;
+      case 'signature_required':
+        return NotificationType.signatureRequired;
+      case 'campaign_assigned':
+        return NotificationType.campaignAssigned;
       case 'low_stock':
         return NotificationType.lowStock;
       case 'user_added':
@@ -109,6 +143,8 @@ enum NotificationType {
       case 'system_alert':
       case 'system':
         return NotificationType.systemAlert;
+      case 'general':
+        return NotificationType.general;
       default:
         return NotificationType.systemAlert;
     }
@@ -129,6 +165,12 @@ enum NotificationType {
         return 'transaction_signed';
       case NotificationType.transactionCompleted:
         return 'transaction_completed';
+      case NotificationType.transactionRequest:
+        return 'transaction_request';
+      case NotificationType.signatureRequired:
+        return 'signature_required';
+      case NotificationType.campaignAssigned:
+        return 'campaign_assigned';
       case NotificationType.lowStock:
         return 'low_stock';
       case NotificationType.userAdded:
@@ -137,6 +179,8 @@ enum NotificationType {
         return 'user_updated';
       case NotificationType.systemAlert:
         return 'system_alert';
+      case NotificationType.general:
+        return 'general';
     }
   }
 }

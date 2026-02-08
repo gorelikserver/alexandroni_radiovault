@@ -4,8 +4,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'data/services/supabase_service.dart';
+import 'data/services/fcm_service.dart'
+    if (dart.library.html) 'data/services/fcm_service_web.dart';
 import 'presentation/providers/device_provider.dart';
+import 'presentation/providers/theme_provider.dart';
 import 'presentation/routes/auth_gate.dart';
+import 'presentation/widgets/fcm_navigation_listener.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +31,16 @@ void main() async {
     // Continue anyway to allow UI development without backend
   }
 
+  // Initialize Firebase Cloud Messaging
+  try {
+    await FCMService().initialize();
+    print('FCM initialized successfully');
+  } catch (e) {
+    print('Failed to initialize FCM: $e');
+    print('Note: FCM requires google-services.json file. Continuing without push notifications.');
+    // Continue without FCM - app will work without push notifications
+  }
+
   runApp(
     const ProviderScope(
       child: RadioInventoryApp(),
@@ -34,19 +48,22 @@ void main() async {
   );
 }
 
-class RadioInventoryApp extends StatelessWidget {
+class RadioInventoryApp extends ConsumerWidget {
   const RadioInventoryApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Watch theme mode from provider
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       // App title
       title: AppConstants.appName,
 
-      // Theme
+      // Theme with dynamic theme mode
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
+      themeMode: themeMode,
 
       // Hebrew locale
       locale: const Locale('he', 'IL'),
@@ -63,9 +80,11 @@ class RadioInventoryApp extends StatelessWidget {
 
       // Force RTL direction for all screens
       builder: (context, child) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: child!,
+        return FCMNavigationListener(
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: child!,
+          ),
         );
       },
 

@@ -29,11 +29,8 @@ class DeviceRemoteDataSource {
   /// Get device by ID
   Future<DeviceModel> getDeviceById(String id) async {
     try {
-      final response = await _supabase
-          .from('devices')
-          .select()
-          .eq('id', id)
-          .single();
+      final response =
+          await _supabase.from('devices').select().eq('id', id).single();
 
       return DeviceModel.fromJson(response);
     } catch (e) {
@@ -141,7 +138,7 @@ class DeviceRemoteDataSource {
           .rpc('get_department_devices', params: {'dept_name': department});
 
       if (response == null) return [];
-      
+
       // Transform the response to DeviceModel format
       return (response as List).map((json) {
         return DeviceModel(
@@ -149,7 +146,8 @@ class DeviceRemoteDataSource {
           deviceId: '', // Will be populated from devices table if needed
           modelType: json['model_type'] as String,
           totalQuantity: json['total_quantity'] as int,
-          availableQuantity: json['total_quantity'] - json['allocated_quantity'],
+          availableQuantity:
+              json['total_quantity'] - json['allocated_quantity'],
           minStockLevel: 0, // Default values
           status: DeviceStatus.available,
           createdAt: DateTime.now(),

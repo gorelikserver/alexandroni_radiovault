@@ -8,6 +8,7 @@ import '../devices/device_form_screen.dart';
 import '../users/users_list_screen.dart';
 import '../reports/inventory_report_screen.dart';
 import '../reports/zelem_campaign_list_screen.dart';
+import '../settings/settings_screen.dart';
 
 /// Dashboard screen - main overview screen with beautiful stats
 class DashboardScreen extends ConsumerWidget {
@@ -23,31 +24,16 @@ class DashboardScreen extends ConsumerWidget {
       title: AppStrings.dashboard,
       actions: [
         IconButton(
-          icon: const Icon(Icons.logout),
+          icon: const Icon(Icons.settings),
           onPressed: () {
-            showDialog(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text(
-                  AppStrings.confirmLogout,
-                  textDirection: TextDirection.rtl,
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text(AppStrings.cancel),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      ref.read(authProvider.notifier).signOut();
-                      Navigator.pop(context);
-                    },
-                    child: const Text(AppStrings.logout),
-                  ),
-                ],
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SettingsScreen(),
               ),
             );
           },
+          tooltip: 'הגדרות',
         ),
       ],
       body: RefreshIndicator(

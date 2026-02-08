@@ -151,7 +151,7 @@ class _DeviceStatusUpdateScreenState
       if (_selectedImage != null) {
         final storageService = StorageService(SupabaseService.client);
         final photoBytes = await _selectedImage!.readAsBytes();
-        
+
         photoUrl = await storageService.uploadDevicePhoto(
           photoBytes: photoBytes,
           deviceId: widget.device.id,
@@ -160,18 +160,20 @@ class _DeviceStatusUpdateScreenState
       }
 
       // Update device status through provider
-      final success = await ref.read(devicesProvider.notifier).updateDeviceStatus(
-        deviceId: widget.device.id,
-        newStatus: _selectedStatus!.name,
-        notes: _notesController.text.trim(),
-        photoUrl: photoUrl,
-      );
+      final success =
+          await ref.read(devicesProvider.notifier).updateDeviceStatus(
+                deviceId: widget.device.id,
+                newStatus: _selectedStatus!.name,
+                notes: _notesController.text.trim(),
+                photoUrl: photoUrl,
+              );
 
       if (mounted) {
         if (success) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('הסטטוס עודכן בהצלחה ל-${_selectedStatus!.hebrewName}'),
+              content:
+                  Text('הסטטוס עודכן בהצלחה ל-${_selectedStatus!.hebrewName}'),
               backgroundColor: Colors.green,
             ),
           );
@@ -253,7 +255,8 @@ class _DeviceStatusUpdateScreenState
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: widget.device.status.color.withOpacity(0.1),
+                              color:
+                                  widget.device.status.color.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: widget.device.status.color,
