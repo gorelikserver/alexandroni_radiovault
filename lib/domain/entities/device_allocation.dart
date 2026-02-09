@@ -5,7 +5,7 @@ class DeviceAllocation {
   final String deviceId;
   final String userId;
   final int quantity;
-  final String department;
+  final String departmentId; // FK to departments table
   final String status; // 'active', 'returned', 'cancelled'
   final String? allocatedBy; // User ID who created the allocation
   final DateTime allocatedAt;
@@ -19,7 +19,7 @@ class DeviceAllocation {
     required this.deviceId,
     required this.userId,
     required this.quantity,
-    required this.department,
+    required this.departmentId,
     required this.status,
     this.allocatedBy,
     required this.allocatedAt,
@@ -47,7 +47,7 @@ class DeviceAllocation {
     String? deviceId,
     String? userId,
     int? quantity,
-    String? department,
+    String? departmentId,
     String? status,
     String? allocatedBy,
     DateTime? allocatedAt,
@@ -61,7 +61,7 @@ class DeviceAllocation {
       deviceId: deviceId ?? this.deviceId,
       userId: userId ?? this.userId,
       quantity: quantity ?? this.quantity,
-      department: department ?? this.department,
+      departmentId: departmentId ?? this.departmentId,
       status: status ?? this.status,
       allocatedBy: allocatedBy ?? this.allocatedBy,
       allocatedAt: allocatedAt ?? this.allocatedAt,
@@ -81,7 +81,7 @@ class DeviceAllocation {
         other.deviceId == deviceId &&
         other.userId == userId &&
         other.quantity == quantity &&
-        other.department == department &&
+        other.departmentId == departmentId &&
         other.status == status;
   }
 
@@ -92,7 +92,7 @@ class DeviceAllocation {
       deviceId,
       userId,
       quantity,
-      department,
+      departmentId,
       status,
     );
   }
@@ -100,7 +100,7 @@ class DeviceAllocation {
   @override
   String toString() {
     return 'DeviceAllocation(id: $id, deviceId: $deviceId, userId: $userId, '
-        'quantity: $quantity, department: $department, status: $status, '
+        'quantity: $quantity, departmentId: $departmentId, status: $status, '
         'isActive: $isActive)';
   }
 }

@@ -113,12 +113,14 @@ class ZelemCampaignDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showCloseDialog(BuildContext context, WidgetRef ref, String campaignId) async {
+  Future<void> _showCloseDialog(
+      BuildContext context, WidgetRef ref, String campaignId) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('סגירת דוח'),
-        content: const Text('האם אתה בטוח שברצונך לסגור את הדוח?\nפעולה זו תסמן את הדוח כסגור ולא ניתן יהיה לשנותו.'),
+        content: const Text(
+            'האם אתה בטוח שברצונך לסגור את הדוח?\nפעולה זו תסמן את הדוח כסגור ולא ניתן יהיה לשנותו.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -201,14 +203,15 @@ class _CampaignHeader extends StatelessWidget {
               children: [
                 _InfoChip(
                   icon: Icons.calendar_today,
-                  label: 'תאריך יעד: ${_formatDate(campaign.endDate ?? campaign.startDate)}',
+                  label:
+                      'תאריך יעד: ${_formatDate(campaign.endDate ?? campaign.startDate)}',
                 ),
                 _InfoChip(
                   icon: Icons.business,
                   label: 'מחלקות: ${campaign.targetDepartments.join(", ")}',
                 ),
                 if (campaign.canCloseIncomplete)
-                  _InfoChip(
+                  const _InfoChip(
                     icon: Icons.warning_amber,
                     label: 'ניתן לסגור חלקית',
                     color: Colors.orange,
@@ -290,7 +293,8 @@ class _StatisticsCard extends StatelessWidget {
                     label: 'סה"כ פערים',
                     value: '$totalDiscrepancies',
                     icon: Icons.warning_amber,
-                    color: totalDiscrepancies > 0 ? Colors.orange : Colors.green,
+                    color:
+                        totalDiscrepancies > 0 ? Colors.orange : Colors.green,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -299,7 +303,9 @@ class _StatisticsCard extends StatelessWidget {
                     label: 'פערים משמעותיים (>10%)',
                     value: '$significantDiscrepancies',
                     icon: Icons.error,
-                    color: significantDiscrepancies > 0 ? Colors.red : Colors.green,
+                    color: significantDiscrepancies > 0
+                        ? Colors.red
+                        : Colors.green,
                   ),
                 ),
               ],
@@ -409,9 +415,7 @@ class _ResponsesList extends StatelessWidget {
 
                 return ListTile(
                   leading: Icon(
-                    response.isCompleted
-                        ? Icons.check_circle
-                        : Icons.pending,
+                    response.isCompleted ? Icons.check_circle : Icons.pending,
                     color: response.isCompleted ? Colors.green : Colors.orange,
                   ),
                   title: Text(response.userId), // TODO: Show user name

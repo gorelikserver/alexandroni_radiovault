@@ -4,10 +4,10 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/enums/user_role.dart';
 import '../../../domain/entities/app_user.dart';
-import '../../../data/models/user_model.dart';
+import '../../../domain/entities/department.dart';
+import '../../providers/department_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../widgets/hebrew_text_field.dart';
-import '../../widgets/loading_indicator.dart';
 
 class UserFormScreen extends ConsumerStatefulWidget {
   final AppUser? user; // null for new user, non-null for edit
@@ -26,10 +26,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   final _emailController = TextEditingController();
   final _fullNameController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _departmentController = TextEditingController();
   final _passwordController = TextEditingController();
 
   UserRole _selectedRole = UserRole.user;
+  String? _selectedDepartmentId;
   bool _isActive = true;
   bool _isLoading = false;
   bool _obscurePassword = true;
@@ -46,7 +46,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _emailController.text = user.email;
     _fullNameController.text = user.fullName;
     _phoneController.text = user.phone ?? '';
-    _departmentController.text = user.department ?? '';
+    _selectedDepartmentId = user.departmentId;
     _selectedRole = user.role;
     _isActive = user.isActive;
   }
@@ -56,7 +56,6 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _emailController.dispose();
     _fullNameController.dispose();
     _phoneController.dispose();
-    _departmentController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -229,11 +228,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                           title: 'פרטי עבודה',
                           icon: Icons.work_outline,
                           children: [
-                            HebrewTextField(
-                              controller: _departmentController,
-                              label: AppStrings.department,
-                              hint: 'לדוגמה: IT',
-                            ),
+                            _buildDepartmentSelector(),
                             const SizedBox(height: 16),
                             // Role Selector
                             Text(
@@ -412,6 +407,60 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     );
   }
 
+  Widget _buildDepartmentSelector() {
+    final departmentsAsync = ref.watch(departmentsProvider);
+
+    return departmentsAsync.when(
+      data: (departments) {
+        final activeDepartments =
+            departments.where((d) => d.isActive).toList();
+
+        final validDepartmentId = _selectedDepartmentId != null &&
+                activeDepartments
+                    .any((d) => d.id == _selectedDepartmentId)
+            ? _selectedDepartmentId
+            : null;
+
+        return DropdownButtonFormField<String>(
+          initialValue: validDepartmentId,
+          decoration: InputDecoration(
+            labelText: AppStrings.department,
+            hintText: AppStrings.department,
+            hintTextDirection: TextDirection.rtl,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            prefixIcon: const Icon(Icons.business),
+          ),
+          items: activeDepartments.map((Department department) {
+            return DropdownMenuItem<String>(
+              value: department.id,
+              child: Text(
+                department.name,
+                textDirection: TextDirection.rtl,
+              ),
+            );
+          }).toList(),
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return AppStrings.fieldRequired;
+            }
+            return null;
+          },
+          onChanged: (value) {
+            setState(() => _selectedDepartmentId = value);
+          },
+        );
+      },
+      loading: () => const LinearProgressIndicator(),
+      error: (error, stack) => Text(
+        'שגיאה בטעינת מחלקות: $error',
+        style: const TextStyle(color: Colors.red),
+        textDirection: TextDirection.rtl,
+      ),
+    );
+  }
+
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -427,9 +476,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         email: _emailController.text.trim(),
         fullName: _fullNameController.text.trim(),
         role: _selectedRole,
-        department: _departmentController.text.trim().isEmpty
-            ? null
-            : _departmentController.text.trim(),
+        departmentId: _selectedDepartmentId,
         phone: _phoneController.text.trim().isEmpty
             ? null
             : _phoneController.text.trim(),

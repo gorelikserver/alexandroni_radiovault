@@ -21,12 +21,11 @@ class StorageService {
       // Generate unique filename with timestamp
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final uniqueId = _uuid.v4().substring(0, 8);
-      final fileName = 'signature_${userId}_${transactionId}_${timestamp}_$uniqueId.png';
+      final fileName =
+          'signature_${userId}_${transactionId}_${timestamp}_$uniqueId.png';
 
       // Upload to signatures bucket
-      final path = await _supabase.storage
-          .from('signatures')
-          .uploadBinary(
+      final path = await _supabase.storage.from('signatures').uploadBinary(
             fileName,
             signatureBytes,
             fileOptions: const FileOptions(
@@ -35,13 +34,10 @@ class StorageService {
             ),
           );
 
-      // Get public URL
-      final url = _supabase.storage
-          .from('signatures')
-          .getPublicUrl(fileName);
-
+      // Return just the filename (not full URL) since signatures bucket is private
+      // The filename will be used later with proper authentication to download
       print('✅ Signature uploaded successfully: $fileName');
-      return url;
+      return fileName;
     } on StorageException catch (e) {
       print('❌ Storage error uploading signature: ${e.message}');
       throw ServerFailure('Failed to upload signature: ${e.message}');
@@ -62,12 +58,11 @@ class StorageService {
       // Generate unique filename
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final uniqueId = _uuid.v4().substring(0, 8);
-      final fileName = 'device_${deviceId}_${transactionId}_${timestamp}_$uniqueId.jpg';
+      final fileName =
+          'device_${deviceId}_${transactionId}_${timestamp}_$uniqueId.jpg';
 
       // Upload to device-photos bucket (public bucket)
-      final path = await _supabase.storage
-          .from('device-photos')
-          .uploadBinary(
+      final path = await _supabase.storage.from('device-photos').uploadBinary(
             fileName,
             photoBytes,
             fileOptions: const FileOptions(
@@ -77,9 +72,8 @@ class StorageService {
           );
 
       // Get public URL
-      final url = _supabase.storage
-          .from('device-photos')
-          .getPublicUrl(fileName);
+      final url =
+          _supabase.storage.from('device-photos').getPublicUrl(fileName);
 
       print('✅ Device photo uploaded successfully: $fileName');
       return url;
@@ -104,9 +98,7 @@ class StorageService {
       final fileName = 'transaction_${transactionNumber}_$timestamp.pdf';
 
       // Upload to documents bucket
-      await _supabase.storage
-          .from('documents')
-          .uploadBinary(
+      await _supabase.storage.from('documents').uploadBinary(
             fileName,
             pdfBytes,
             fileOptions: const FileOptions(
@@ -158,11 +150,10 @@ class StorageService {
   }) async {
     try {
       // Extract filename from URL if full URL provided
-      final fileName = filePath.contains('/') ? filePath.split('/').last : filePath;
+      final fileName =
+          filePath.contains('/') ? filePath.split('/').last : filePath;
 
-      final bytes = await _supabase.storage
-          .from(bucket)
-          .download(fileName);
+      final bytes = await _supabase.storage.from(bucket).download(fileName);
 
       return bytes;
     } on StorageException catch (e) {
@@ -181,11 +172,10 @@ class StorageService {
   }) async {
     try {
       // Extract filename from URL if full URL provided
-      final fileName = filePath.contains('/') ? filePath.split('/').last : filePath;
+      final fileName =
+          filePath.contains('/') ? filePath.split('/').last : filePath;
 
-      await _supabase.storage
-          .from(bucket)
-          .remove([fileName]);
+      await _supabase.storage.from(bucket).remove([fileName]);
 
       print('✅ File deleted successfully: $fileName');
     } on StorageException catch (e) {

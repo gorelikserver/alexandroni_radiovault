@@ -57,7 +57,7 @@ class DeviceAllocationRemoteDataSource {
           deviceId: json['device_id'] as String,
           userId: userId,
           quantity: json['quantity'] as int,
-          department: json['department'] as String,
+          departmentId: json['department_id'] as String,
           status: 'active',
           allocatedBy: json['allocated_by'] as String?,
           allocatedAt: DateTime.parse(json['allocated_at'] as String),
@@ -74,7 +74,7 @@ class DeviceAllocationRemoteDataSource {
 
   /// Get allocations for a specific department
   Future<List<DeviceAllocationModel>> getDepartmentAllocations(
-    String department, {
+    String departmentId, {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
@@ -82,7 +82,7 @@ class DeviceAllocationRemoteDataSource {
       var query = _supabase
           .from('device_allocations')
           .select()
-          .eq('department', department);
+          .eq('department_id', departmentId);
 
       if (startDate != null) {
         query = query.gte('allocated_at', startDate.toIso8601String());
@@ -204,7 +204,7 @@ class DeviceAllocationRemoteDataSource {
   Future<List<DeviceAllocationModel>> getAllocationHistory({
     DateTime? startDate,
     DateTime? endDate,
-    String? department,
+    String? departmentId,
     String? userId,
   }) async {
     try {
@@ -216,8 +216,8 @@ class DeviceAllocationRemoteDataSource {
       if (endDate != null) {
         query = query.lte('allocated_at', endDate.toIso8601String());
       }
-      if (department != null) {
-        query = query.eq('department', department);
+      if (departmentId != null) {
+        query = query.eq('department_id', departmentId);
       }
       if (userId != null) {
         query = query.eq('user_id', userId);

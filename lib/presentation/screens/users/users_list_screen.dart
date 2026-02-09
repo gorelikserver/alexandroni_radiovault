@@ -4,7 +4,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/enums/user_role.dart';
 import '../../../domain/entities/app_user.dart';
-import '../../../data/models/user_model.dart';
+import '../../providers/department_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_display.dart';
@@ -24,6 +24,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   @override
   Widget build(BuildContext context) {
     final usersAsync = ref.watch(usersProvider);
+    final departmentsAsync = ref.watch(departmentsProvider);
 
     return Scaffold(
       body: Stack(
@@ -151,7 +152,11 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
               // Users List
               usersAsync.when(
                 data: (users) {
-                  final filteredUsers = _filterUsers(users);
+                  final departmentNames = _buildDepartmentNameMap(
+                    departmentsAsync,
+                  );
+                  final filteredUsers =
+                      _filterUsers(users, departmentNames);
 
                   if (filteredUsers.isEmpty) {
                     return SliverFillRemaining(
@@ -171,7 +176,11 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final user = filteredUsers[index];
-                          return _buildUserCard(user, index);
+                          return _buildUserCard(
+                            user,
+                            index,
+                            departmentNames,
+                          );
                         },
                         childCount: filteredUsers.length,
                       ),
@@ -197,12 +206,18 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     );
   }
 
-  List<AppUser> _filterUsers(List<AppUser> users) {
+  List<AppUser> _filterUsers(
+    List<AppUser> users,
+    Map<String, String> departmentNames,
+  ) {
     return users.where((user) {
+      final departmentName = user.departmentId != null
+          ? departmentNames[user.departmentId!]
+          : null;
       final matchesSearch = _searchQuery.isEmpty ||
           user.fullName.toLowerCase().contains(_searchQuery) ||
           user.email.toLowerCase().contains(_searchQuery) ||
-          (user.department?.toLowerCase().contains(_searchQuery) ?? false);
+          (departmentName?.toLowerCase().contains(_searchQuery) ?? false);
 
       final matchesRole = _selectedRole == null || user.role == _selectedRole;
 
@@ -210,7 +225,14 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     }).toList();
   }
 
-  Widget _buildUserCard(AppUser user, int index) {
+  Widget _buildUserCard(
+    AppUser user,
+    int index,
+    Map<String, String> departmentNames,
+  ) {
+    final departmentName = user.departmentId != null
+        ? departmentNames[user.departmentId!]
+        : null;
     return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: 300 + (index * 50)),
       tween: Tween(begin: 0.0, end: 1.0),
@@ -343,7 +365,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          if (user.department != null) ...[
+                          if (departmentName != null) ...[
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
@@ -357,7 +379,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    user.department!,
+                                    departmentName,
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: Colors.blue,
@@ -524,5 +546,20 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
         );
       }
     }
+  }
+
+  Map<String, String> _buildDepartmentNameMap(
+    AsyncValue<List<dynamic>> departmentsAsync,
+  ) {
+    return departmentsAsync.when(
+      data: (departments) {
+        return {
+          for (final department in departments)
+            department.id as String: department.name as String,
+        };
+      },
+      loading: () => <String, String>{},
+      error: (_, __) => <String, String>{},
+    );
   }
 }

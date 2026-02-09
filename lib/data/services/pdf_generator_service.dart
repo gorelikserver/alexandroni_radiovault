@@ -17,6 +17,8 @@ class PDFGeneratorService {
     required AppUser receiver,
     required Uint8List issuerSignatureBytes,
     required Uint8List receiverSignatureBytes,
+    String? issuerDepartmentName,
+    String? receiverDepartmentName,
     List<Uint8List>? devicePhotos,
   }) async {
     try {
@@ -41,7 +43,8 @@ class PDFGeneratorService {
             pw.SizedBox(height: 20),
 
             // Parties Information
-            _buildPartiesInfo(issuer, receiver),
+            _buildPartiesInfo(
+                issuer, receiver, issuerDepartmentName, receiverDepartmentName),
             pw.SizedBox(height: 20),
 
             // Device Information
@@ -100,7 +103,7 @@ class PDFGeneratorService {
           pw.SizedBox(height: 5),
           pw.Text(
             'Transaction #${transaction.transactionNumber}',
-            style: pw.TextStyle(
+            style: const pw.TextStyle(
               fontSize: 14,
               color: PdfColors.blue700,
             ),
@@ -185,7 +188,12 @@ class PDFGeneratorService {
   }
 
   /// Build parties information
-  pw.Widget _buildPartiesInfo(AppUser issuer, AppUser receiver) {
+  pw.Widget _buildPartiesInfo(
+    AppUser issuer,
+    AppUser receiver,
+    String? issuerDepartmentName,
+    String? receiverDepartmentName,
+  ) {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -211,9 +219,9 @@ class PDFGeneratorService {
                 pw.SizedBox(height: 8),
                 _buildInfoRow('Name:', _sanitizeText(receiver.fullName)),
                 _buildInfoRow('Role:', receiver.role.englishName),
-                if (receiver.department != null)
+                if (receiverDepartmentName != null)
                   _buildInfoRow(
-                      'Department:', _sanitizeText(receiver.department!)),
+                      'Department:', _sanitizeText(receiverDepartmentName)),
               ],
             ),
           ),
@@ -241,9 +249,9 @@ class PDFGeneratorService {
                 pw.SizedBox(height: 8),
                 _buildInfoRow('Name:', _sanitizeText(issuer.fullName)),
                 _buildInfoRow('Role:', issuer.role.englishName),
-                if (issuer.department != null)
+                if (issuerDepartmentName != null)
                   _buildInfoRow(
-                      'Department:', _sanitizeText(issuer.department!)),
+                      'Department:', _sanitizeText(issuerDepartmentName)),
               ],
             ),
           ),

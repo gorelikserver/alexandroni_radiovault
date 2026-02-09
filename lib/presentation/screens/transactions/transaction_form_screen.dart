@@ -153,11 +153,24 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             const SizedBox(height: 8),
             usersAsync.when(
               data: (users) {
-                final activeUsers = users.where((u) => u.isActive).toList();
+                // Filter users based on current user's role
+                List<dynamic> filteredUsers;
+                if (currentUser?.role.name == 'user') {
+                  // Regular users can only create transactions to storekeeper/admin
+                  filteredUsers = users
+                      .where((u) =>
+                          u.isActive &&
+                          (u.role.name == 'storekeeper' ||
+                              u.role.name == 'admin'))
+                      .toList();
+                } else {
+                  // Admin/Storekeeper can create transactions to anyone
+                  filteredUsers = users.where((u) => u.isActive).toList();
+                }
 
-                // Only use selected user if it exists in the list, otherwise use null
+                // Only use selected user if it exists in the filtered list
                 final validUserId = _selectedUserId != null &&
-                        activeUsers.any((u) => u.id == _selectedUserId)
+                        filteredUsers.any((u) => u.id == _selectedUserId)
                     ? _selectedUserId
                     : null;
 
@@ -171,8 +184,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     ),
                     prefixIcon: const Icon(Icons.person),
                   ),
-                  items: activeUsers.map((user) {
-                    return DropdownMenuItem(
+                  items: filteredUsers.map((user) {
+                    return DropdownMenuItem<String>(
                       value: user.id,
                       child: Text(
                         '${user.fullName} ${user.department != null ? "- ${user.department}" : ""}',
@@ -192,7 +205,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                       // Auto-fill department from selected user
                       if (value != null) {
                         final selectedUser =
-                            activeUsers.firstWhere((u) => u.id == value);
+                            filteredUsers.firstWhere((u) => u.id == value);
                         if (selectedUser.department != null) {
                           _selectedDepartment = selectedUser.department;
                         }
@@ -227,12 +240,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   'Maintenance',
                 };
 
-                // Add all user departments
-                for (var user in users) {
-                  if (user.department != null && user.department!.isNotEmpty) {
-                    departmentSet.add(user.department!);
-                  }
-                }
+                // Note: Department selection removed as we now use department_id FK
+                // Users are assigned to departments via departmentId field
 
                 final departments = departmentSet.toList()..sort();
 
@@ -404,7 +413,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         fromUserId: currentUser.id,
         toUserId: _selectedUserId!,
         quantity: quantity,
-        department: _selectedDepartment,
+        departmentId:
+            _selectedDepartment != null && _selectedDepartment!.isNotEmpty
+                ? _selectedDepartment
+                : null,
         status: TransactionStatus.draft,
         formData: {
           'notes': _notesController.text,

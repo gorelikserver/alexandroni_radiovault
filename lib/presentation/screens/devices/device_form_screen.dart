@@ -11,7 +11,6 @@ import '../../../core/enums/device_status.dart';
 import '../../../domain/entities/device.dart';
 import '../../providers/device_provider.dart';
 import '../../widgets/hebrew_text_field.dart';
-import '../../widgets/loading_indicator.dart';
 
 class DeviceFormScreen extends ConsumerStatefulWidget {
   final Device? device; // null for new device, non-null for edit
@@ -33,10 +32,6 @@ class _DeviceFormScreenState extends ConsumerState<DeviceFormScreen> {
   final _manufacturerController = TextEditingController();
   final _serialNumberController = TextEditingController();
   final _totalQuantityController = TextEditingController();
-  final _minStockLevelController = TextEditingController();
-  final _purchasePriceController = TextEditingController();
-
-  DateTime? _purchaseDate;
   DeviceStatus _selectedStatus = DeviceStatus.available;
   File? _devicePhoto;
   XFile? _pickedFile;
@@ -57,9 +52,6 @@ class _DeviceFormScreenState extends ConsumerState<DeviceFormScreen> {
     _manufacturerController.text = device.manufacturer ?? '';
     _serialNumberController.text = device.serialNumber ?? '';
     _totalQuantityController.text = device.totalQuantity.toString();
-    _minStockLevelController.text = device.minStockLevel.toString();
-    _purchasePriceController.text = device.purchasePrice?.toString() ?? '';
-    _purchaseDate = device.purchaseDate;
     _selectedStatus = device.status;
   }
 
@@ -71,8 +63,6 @@ class _DeviceFormScreenState extends ConsumerState<DeviceFormScreen> {
     _manufacturerController.dispose();
     _serialNumberController.dispose();
     _totalQuantityController.dispose();
-    _minStockLevelController.dispose();
-    _purchasePriceController.dispose();
     super.dispose();
   }
 
@@ -214,59 +204,6 @@ class _DeviceFormScreenState extends ConsumerState<DeviceFormScreen> {
                                 }
                                 return null;
                               },
-                            ),
-                            const SizedBox(height: 16),
-                            HebrewTextField(
-                              controller: _minStockLevelController,
-                              label: AppStrings.minStockLevel,
-                              hint: '0',
-                              keyboardType: TextInputType.number,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return AppStrings.fieldRequired;
-                                }
-                                final num = int.tryParse(value);
-                                if (num == null || num < 0) {
-                                  return AppStrings.invalidNumber;
-                                }
-                                return null;
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Purchase Information Card
-                        _buildCard(
-                          title: 'פרטי רכישה',
-                          icon: Icons.shopping_cart_outlined,
-                          children: [
-                            // Purchase Date
-                            InkWell(
-                              onTap: _selectPurchaseDate,
-                              child: InputDecorator(
-                                decoration: const InputDecoration(
-                                  labelText: AppStrings.purchaseDate,
-                                  border: OutlineInputBorder(),
-                                  suffixIcon: Icon(Icons.calendar_today),
-                                ),
-                                child: Text(
-                                  _purchaseDate != null
-                                      ? '${_purchaseDate!.day}/${_purchaseDate!.month}/${_purchaseDate!.year}'
-                                      : 'בחר תאריך',
-                                  textAlign: TextAlign.right,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            HebrewTextField(
-                              controller: _purchasePriceController,
-                              label: AppStrings.purchasePrice,
-                              hint: '0.00',
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                      decimal: true),
-                              prefixText: '₪ ',
                             ),
                           ],
                         ),
@@ -587,22 +524,6 @@ class _DeviceFormScreenState extends ConsumerState<DeviceFormScreen> {
     }
   }
 
-  Future<void> _selectPurchaseDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _purchaseDate ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-      locale: const Locale('he', 'IL'),
-    );
-
-    if (date != null) {
-      setState(() {
-        _purchaseDate = date;
-      });
-    }
-  }
-
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -629,12 +550,7 @@ class _DeviceFormScreenState extends ConsumerState<DeviceFormScreen> {
         totalQuantity: int.parse(_totalQuantityController.text),
         availableQuantity: widget.device?.availableQuantity ??
             int.parse(_totalQuantityController.text),
-        minStockLevel: int.parse(_minStockLevelController.text),
         status: _selectedStatus,
-        purchaseDate: _purchaseDate,
-        purchasePrice: _purchasePriceController.text.isEmpty
-            ? null
-            : double.tryParse(_purchasePriceController.text),
         qrCode: null,
         createdBy: widget.device?.createdBy,
         createdAt: widget.device?.createdAt ?? DateTime.now(),

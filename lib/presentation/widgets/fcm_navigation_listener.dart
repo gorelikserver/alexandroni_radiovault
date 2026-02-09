@@ -8,9 +8,9 @@ class FCMNavigationListener extends StatefulWidget {
   final Widget child;
 
   const FCMNavigationListener({
-    Key? key,
+    super.key,
     required this.child,
-  }) : super(key: key);
+  });
 
   @override
   State<FCMNavigationListener> createState() => _FCMNavigationListenerState();
@@ -27,9 +27,7 @@ class _FCMNavigationListenerState extends State<FCMNavigationListener> {
 
   void _setupNavigationListener() {
     _subscription = FCMService().navigationStream.listen((data) {
-      if (data is NotificationNavigationData) {
-        _handleNavigation(data);
-      }
+      _handleNavigation(data);
     });
   }
 
@@ -37,7 +35,7 @@ class _FCMNavigationListenerState extends State<FCMNavigationListener> {
     if (!mounted) return;
 
     final context = this.context;
-    
+
     print('🧭 Navigating based on notification type: ${data.type}');
 
     switch (data.type) {
@@ -50,14 +48,6 @@ class _FCMNavigationListenerState extends State<FCMNavigationListener> {
         _navigateToCampaign(context, data.data);
         break;
 
-      case 'low_stock':
-        _navigateToDevice(context, data.data);
-        break;
-
-      case 'general':
-        _navigateToNotifications(context);
-        break;
-
       default:
         print('⚠️ Unknown notification type: ${data.type}');
         _navigateToNotifications(context);
@@ -66,7 +56,7 @@ class _FCMNavigationListenerState extends State<FCMNavigationListener> {
 
   void _navigateToTransaction(BuildContext context, Map<String, dynamic> data) {
     final transactionId = data['transaction_id'] as String?;
-    
+
     if (transactionId == null) {
       print('⚠️ Transaction ID not found in notification data');
       return;
@@ -81,7 +71,7 @@ class _FCMNavigationListenerState extends State<FCMNavigationListener> {
 
   void _navigateToCampaign(BuildContext context, Map<String, dynamic> data) {
     final campaignId = data['campaign_id'] as String?;
-    
+
     if (campaignId == null) {
       print('⚠️ Campaign ID not found in notification data');
       return;
@@ -91,23 +81,6 @@ class _FCMNavigationListenerState extends State<FCMNavigationListener> {
     Navigator.of(context).pushNamed(
       '/zelem/campaign',
       arguments: {'id': campaignId},
-    );
-  }
-
-  void _navigateToDevice(BuildContext context, Map<String, dynamic> data) {
-    final deviceId = data['device_id'] as String?;
-    
-    if (deviceId == null) {
-      print('⚠️ Device ID not found in notification data');
-      // Navigate to inventory/devices list instead
-      Navigator.of(context).pushNamed('/devices');
-      return;
-    }
-
-    // Navigate to device detail screen
-    Navigator.of(context).pushNamed(
-      '/devices/detail',
-      arguments: {'id': deviceId},
     );
   }
 

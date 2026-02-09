@@ -283,52 +283,6 @@ class DeviceDetailScreen extends ConsumerWidget {
                       ),
                     ),
 
-                    // Low stock warning
-                    if (device.hasLowStock) ...[
-                      const SizedBox(height: 16),
-                      Card(
-                        color: Colors.red.withOpacity(0.1),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.warning_amber_rounded,
-                                color: Colors.red,
-                                size: 32,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      AppStrings.lowStockAlert,
-                                      style: TextStyle(
-                                        color: Colors.red,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
-                                      ),
-                                      textDirection: TextDirection.rtl,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'רמת מלאי מינימלי: ${device.minStockLevel}',
-                                      style: TextStyle(
-                                        color: Colors.red[700],
-                                        fontSize: 14,
-                                      ),
-                                      textDirection: TextDirection.rtl,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-
                     const SizedBox(height: 24),
 
                     // QR Code section
@@ -411,40 +365,8 @@ class DeviceDetailScreen extends ConsumerWidget {
                             label: AppStrings.description,
                             value: device.description!,
                           ),
-                        _buildDetailRow(
-                          context,
-                          label: AppStrings.minStockLevel,
-                          value: '${device.minStockLevel}',
-                        ),
                       ],
                     ),
-
-                    // Purchase info
-                    if (device.purchaseDate != null ||
-                        device.purchasePrice != null) ...[
-                      const SizedBox(height: 24),
-                      _buildSectionTitle(context, 'מידע רכישה'),
-                      const SizedBox(height: 12),
-                      _buildDetailCard(
-                        context,
-                        children: [
-                          if (device.purchaseDate != null)
-                            _buildDetailRow(
-                              context,
-                              label: AppStrings.purchaseDate,
-                              value: HebrewFormatters.formatDate(
-                                  device.purchaseDate!),
-                            ),
-                          if (device.purchasePrice != null)
-                            _buildDetailRow(
-                              context,
-                              label: AppStrings.purchasePrice,
-                              value: HebrewFormatters.formatCurrency(
-                                  device.purchasePrice!),
-                            ),
-                        ],
-                      ),
-                    ],
 
                     const SizedBox(height: 24),
 

@@ -10,14 +10,16 @@ class ZelemCampaignFormScreen extends ConsumerStatefulWidget {
   const ZelemCampaignFormScreen({super.key});
 
   @override
-  ConsumerState<ZelemCampaignFormScreen> createState() => _ZelemCampaignFormScreenState();
+  ConsumerState<ZelemCampaignFormScreen> createState() =>
+      _ZelemCampaignFormScreenState();
 }
 
-class _ZelemCampaignFormScreenState extends ConsumerState<ZelemCampaignFormScreen> {
+class _ZelemCampaignFormScreenState
+    extends ConsumerState<ZelemCampaignFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
-  
+
   DateTime _targetDate = DateTime.now().add(const Duration(days: 7));
   final Set<String> _selectedDepartments = {};
   bool _canCloseIncomplete = false;
@@ -69,7 +71,7 @@ class _ZelemCampaignFormScreenState extends ConsumerState<ZelemCampaignFormScree
       description: _descriptionController.text.trim().isEmpty
           ? null
           : _descriptionController.text.trim(),
-      targetDepartments: _selectedDepartments.toList(),
+      targetDepartmentIds: _selectedDepartments.toList(),
       startDate: DateTime.now(),
       endDate: _targetDate,
       canCloseIncomplete: _canCloseIncomplete,
@@ -257,7 +259,7 @@ class _ZelemCampaignFormScreenState extends ConsumerState<ZelemCampaignFormScree
                           _canCloseIncomplete = value;
                         });
                       },
-                      activeColor: Colors.teal,
+                      activeThumbColor: Colors.teal,
                     ),
                   ],
                 ),

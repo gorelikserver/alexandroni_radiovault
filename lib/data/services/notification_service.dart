@@ -127,7 +127,7 @@ class NotificationService {
         .select('id')
         .inFilter('role', ['admin', 'logistics']);
 
-    if (response == null || response.isEmpty) {
+    if (response.isEmpty) {
       return false;
     }
 
@@ -159,25 +159,6 @@ class NotificationService {
       data: {
         'campaign_id': campaignId,
         'campaign_name': campaignName,
-      },
-    );
-  }
-
-  /// Send notification for low stock alert
-  Future<bool> notifyLowStock({
-    required String deviceId,
-    required String deviceName,
-    required int quantity,
-  }) async {
-    return sendToTopic(
-      topic: 'logistics',
-      title: 'התראת מלאי נמוך',
-      body: 'מלאי נמוך למוצר: $deviceName (נותרו $quantity)',
-      notificationType: NotificationType.lowStock,
-      data: {
-        'device_id': deviceId,
-        'device_name': deviceName,
-        'quantity': quantity.toString(),
       },
     );
   }

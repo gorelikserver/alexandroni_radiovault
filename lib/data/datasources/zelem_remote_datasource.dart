@@ -39,12 +39,12 @@ class ZelemRemoteDataSource {
   }
 
   /// Get campaigns for user's department
-  Future<List<ZelemCampaignModel>> getUserCampaigns(String department) async {
+  Future<List<ZelemCampaignModel>> getUserCampaigns(String departmentId) async {
     try {
       final response = await _supabase
           .from('zelem_campaigns')
           .select()
-          .contains('target_departments', [department])
+          .contains('target_department_ids', [departmentId])
           .eq('status', 'active')
           .order('created_at', ascending: false);
 
@@ -112,7 +112,8 @@ class ZelemRemoteDataSource {
   }
 
   /// Get responses for a campaign
-  Future<List<ZelemResponseModel>> getCampaignResponses(String campaignId) async {
+  Future<List<ZelemResponseModel>> getCampaignResponses(
+      String campaignId) async {
     try {
       final response = await _supabase
           .from('zelem_responses')

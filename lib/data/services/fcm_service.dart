@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_service.dart';
 
 /// Data class for notification navigation events
@@ -25,7 +24,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   print('🔔 Background message received: ${message.messageId}');
   print('   Title: ${message.notification?.title}');
   print('   Body: ${message.notification?.body}');
-  
+
   // You can process the message here if needed
   // For example, update local database, show notification, etc.
 }
@@ -103,7 +102,8 @@ class FCMService {
         sound: true,
       );
 
-      print('✅ Notification permission status: ${settings.authorizationStatus}');
+      print(
+          '✅ Notification permission status: ${settings.authorizationStatus}');
 
       if (settings.authorizationStatus == AuthorizationStatus.authorized) {
         print('✅ User granted notification permission');
@@ -122,7 +122,8 @@ class FCMService {
   Future<void> _initializeLocalNotifications() async {
     try {
       // Android initialization settings
-      const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
 
       // iOS initialization settings
       const iosSettings = DarwinInitializationSettings(
@@ -297,11 +298,11 @@ class FCMService {
   /// Handle notification tap
   void _handleNotificationTap(RemoteMessage message) {
     print('👆 Notification tapped - handling navigation...');
-    
+
     // Extract notification type and data
-    final notificationType = message.data['notification_type'] as String? ?? 
-                             message.data['type'] as String?;
-    
+    final notificationType = message.data['notification_type'] as String? ??
+        message.data['type'] as String?;
+
     if (notificationType == null) {
       print('⚠️ No notification type found in message data');
       return;
@@ -321,7 +322,7 @@ class FCMService {
   void _onNotificationTapped(NotificationResponse response) {
     print('👆 Local notification tapped');
     print('   Payload: ${response.payload}');
-    
+
     // Parse payload if needed and emit navigation event
     // For now, payload is just the data map as string
     // You can enhance this by passing structured JSON

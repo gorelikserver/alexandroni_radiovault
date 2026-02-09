@@ -364,6 +364,36 @@ class TransactionService {
       final issuer = _parseUser(issuerData);
       final receiver = _parseUser(receiverData);
 
+      // 4.5. Fetch department names if department IDs exist
+      String? issuerDepartmentName;
+      String? receiverDepartmentName;
+
+      if (issuer.departmentId != null) {
+        try {
+          final deptData = await _supabase
+              .from('departments')
+              .select('name')
+              .eq('id', issuer.departmentId!)
+              .maybeSingle();
+          issuerDepartmentName = deptData?['name'] as String?;
+        } catch (e) {
+          print('   ⚠️  Failed to fetch issuer department name: $e');
+        }
+      }
+
+      if (receiver.departmentId != null) {
+        try {
+          final deptData = await _supabase
+              .from('departments')
+              .select('name')
+              .eq('id', receiver.departmentId!)
+              .maybeSingle();
+          receiverDepartmentName = deptData?['name'] as String?;
+        } catch (e) {
+          print('   ⚠️  Failed to fetch receiver department name: $e');
+        }
+      }
+
       // 5. Generate PDF
       print('   Generating PDF document...');
 
@@ -374,6 +404,8 @@ class TransactionService {
         receiver: receiver,
         issuerSignatureBytes: issuerSigBytes,
         receiverSignatureBytes: receiverSigBytes,
+        issuerDepartmentName: issuerDepartmentName,
+        receiverDepartmentName: receiverDepartmentName,
         devicePhotos: devicePhotos,
       );
 
@@ -407,7 +439,7 @@ class TransactionService {
 
       // 8. Execute device transfer (update inventory and create allocations)
       print('   Executing device transfer...');
-      await _executeDeviceTransfer(transaction, receiver.department);
+      await _executeDeviceTransfer(transaction, receiver.departmentId);
       print('   ✅ Device transfer completed');
 
       // 9. Create attachment record for PDF
@@ -510,7 +542,7 @@ class TransactionService {
       email: data['email'] as String,
       fullName: data['full_name'] as String,
       role: UserRole.fromString(data['role'] as String),
-      department: data['department'] as String?,
+      departmentId: data['department_id'] as String?,
       isActive: data['is_active'] as bool? ?? true,
       createdAt: DateTime.parse(data['created_at'] as String),
       updatedAt: DateTime.parse(data['updated_at'] as String),
@@ -521,17 +553,41 @@ class TransactionService {
   /// This updates device inventory and creates/updates allocations
   Future<void> _executeDeviceTransfer(
     Transaction transaction,
-    String? receiverDepartment,
+    String? receiverDepartmentId,
   ) async {
     try {
-      // Call the database function to handle the transfer
-      await _supabase.rpc('complete_device_transfer', params: {
-        'p_from_user_id': transaction.fromUserId,
-        'p_to_user_id': transaction.toUserId,
-        'p_device_id': transaction.deviceId,
-        'p_quantity': transaction.quantity,
-        'p_transaction_id': transaction.id,
-        'p_to_department': receiverDepartment,
+      final now = DateTime.now().toIso8601String();
+
+      // Fetch current available quantity
+      final deviceData = await _supabase
+          .from('devices')
+          .select('available_quantity')
+          .eq('id', transaction.deviceId)
+          .single();
+
+      final availableQuantity = deviceData['available_quantity'] as int;
+      final updatedAvailable = availableQuantity - transaction.quantity;
+
+      if (updatedAvailable < 0) {
+        throw ServerFailure('Insufficient available quantity for transfer');
+      }
+
+      // Update device quantity
+      await _supabase.from('devices').update({
+        'available_quantity': updatedAvailable,
+        'updated_at': now,
+      }).eq('id', transaction.deviceId);
+
+      // Create allocation for the receiver
+      await _supabase.from('device_allocations').insert({
+        'device_id': transaction.deviceId,
+        'user_id': transaction.toUserId,
+        'quantity': transaction.quantity,
+        'department_id': receiverDepartmentId,
+        'status': 'active',
+        'allocated_at': now,
+        'allocated_by': transaction.fromUserId,
+        'notes': transaction.formData?['notes'],
       });
 
       print(
@@ -579,13 +635,17 @@ class TransactionService {
 
       // 3. Mark the allocation as returned
       print('   Marking allocation as returned...');
-      await _supabase.from('device_allocations').update({
-        'status': 'returned',
-        'returned_at': DateTime.now().toIso8601String(),
-        'notes': 'Returned due to transaction cancellation/rejection',
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('device_id', deviceId).eq('user_id', toUserId).isFilter(
-          'returned_at', null);
+      await _supabase
+          .from('device_allocations')
+          .update({
+            'status': 'returned',
+            'returned_at': DateTime.now().toIso8601String(),
+            'notes': 'Returned due to transaction cancellation/rejection',
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('device_id', deviceId)
+          .eq('user_id', toUserId)
+          .isFilter('returned_at', null);
 
       // 4. Create audit log entry
       await _supabase.from('audit_log').insert({

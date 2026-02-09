@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -15,9 +14,10 @@ class ReportExportService {
   /// Load Hebrew fonts for PDF generation
   Future<void> _loadHebrewFonts() async {
     if (_hebrewFont == null) {
-      final regularFont = await rootBundle.load('assets/fonts/Heebo-Regular.ttf');
+      final regularFont =
+          await rootBundle.load('assets/fonts/Heebo-Regular.ttf');
       _hebrewFont = pw.Font.ttf(regularFont);
-      
+
       final boldFont = await rootBundle.load('assets/fonts/Heebo-Bold.ttf');
       _hebrewFontBold = pw.Font.ttf(boldFont);
     }
@@ -38,10 +38,11 @@ class ReportExportService {
 
     // Calculate statistics
     final totalDevices = devices.length;
-    final totalQuantity = devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
-    final availableQuantity = devices.fold<int>(0, (sum, d) => sum + d.availableQuantity);
+    final totalQuantity =
+        devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
+    final availableQuantity =
+        devices.fold<int>(0, (sum, d) => sum + d.availableQuantity);
     final allocatedQuantity = totalQuantity - availableQuantity;
-    final lowStockDevices = devices.where((d) => d.hasLowStock).length;
 
     pdf.addPage(
       pw.MultiPage(
@@ -107,11 +108,11 @@ class ReportExportService {
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildStatCard('סה"כ סוגי מכשירים', totalDevices.toString()),
+                    _buildStatCard(
+                        'סה"כ סוגי מכשירים', totalDevices.toString()),
                     _buildStatCard('סה"כ יחידות', totalQuantity.toString()),
                     _buildStatCard('זמין', availableQuantity.toString()),
                     _buildStatCard('מוקצה', allocatedQuantity.toString()),
-                    _buildStatCard('מלאי נמוך', lowStockDevices.toString()),
                   ],
                 ),
               ],
@@ -345,7 +346,6 @@ class ReportExportService {
       'סה"כ כמות',
       'כמות זמינה',
       'כמות מוקצית',
-      'רמת מלאי מינימלית',
       'מצב',
       'תאריך יצירה',
     ]);
@@ -360,7 +360,6 @@ class ReportExportService {
         device.totalQuantity,
         device.availableQuantity,
         device.allocatedQuantity,
-        device.minStockLevel,
         device.status.hebrewName,
         device.createdAt.toString().split(' ')[0],
       ]);
@@ -384,7 +383,7 @@ class ReportExportService {
       'מזהה מכשיר',
       'מזהה משתמש',
       'כמות',
-      'מחלקה',
+      'מזהה מחלקה',
       'מצב',
       'תאריך הקצאה',
       'תאריך החזרה',
@@ -398,7 +397,7 @@ class ReportExportService {
         alloc.deviceId,
         alloc.userId,
         alloc.quantity,
-        alloc.department,
+        alloc.departmentId,
         alloc.status,
         alloc.allocatedAt.toString().split(' ')[0],
         alloc.returnedAt?.toString().split(' ')[0] ?? '',
@@ -450,7 +449,7 @@ class ReportExportService {
       'מזהה מכשיר',
       'משתמש',
       'כמות',
-      'מחלקה',
+      'מזהה מחלקה',
       'תאריך הקצאה',
       'מצב',
     ]);
@@ -460,7 +459,7 @@ class ReportExportService {
         alloc.deviceId,
         alloc.userId,
         alloc.quantity,
-        alloc.department,
+        alloc.departmentId,
         alloc.allocatedAt.toString().split(' ')[0],
         alloc.status,
       ]);

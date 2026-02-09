@@ -289,7 +289,7 @@ class _DeviceStatusUpdateScreenState
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<DeviceStatus>(
-                value: _selectedStatus,
+                initialValue: _selectedStatus,
                 decoration: InputDecoration(
                   hintText: 'בחר סטטוס',
                   border: OutlineInputBorder(

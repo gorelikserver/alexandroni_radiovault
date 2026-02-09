@@ -10,11 +10,8 @@ class DeviceModel extends Device {
     super.description,
     super.manufacturer,
     super.serialNumber,
-    super.purchaseDate,
-    super.purchasePrice,
     required super.totalQuantity,
     required super.availableQuantity,
-    super.minStockLevel,
     super.status,
     super.qrCode,
     super.createdBy,
@@ -31,15 +28,8 @@ class DeviceModel extends Device {
       description: json['description'] as String?,
       manufacturer: json['manufacturer'] as String?,
       serialNumber: json['serial_number'] as String?,
-      purchaseDate: json['purchase_date'] != null
-          ? DateTime.parse(json['purchase_date'] as String)
-          : null,
-      purchasePrice: json['purchase_price'] != null
-          ? (json['purchase_price'] as num).toDouble()
-          : null,
       totalQuantity: json['total_quantity'] as int,
       availableQuantity: json['available_quantity'] as int,
-      minStockLevel: json['min_stock_level'] as int? ?? 0,
       status: json['status'] != null
           ? DeviceStatus.fromString(json['status'] as String)
           : DeviceStatus.available,
@@ -58,11 +48,8 @@ class DeviceModel extends Device {
       'description': description,
       'manufacturer': manufacturer,
       'serial_number': serialNumber,
-      'purchase_date': purchaseDate?.toIso8601String(),
-      'purchase_price': purchasePrice,
       'total_quantity': totalQuantity,
       'available_quantity': availableQuantity,
-      'min_stock_level': minStockLevel,
       'status': status.toJson(),
       'qr_code': qrCode,
       'created_by': createdBy,
@@ -87,11 +74,8 @@ class DeviceModel extends Device {
       description: device.description,
       manufacturer: device.manufacturer,
       serialNumber: device.serialNumber,
-      purchaseDate: device.purchaseDate,
-      purchasePrice: device.purchasePrice,
       totalQuantity: device.totalQuantity,
       availableQuantity: device.availableQuantity,
-      minStockLevel: device.minStockLevel,
       status: device.status,
       qrCode: device.qrCode,
       createdBy: device.createdBy,

@@ -14,6 +14,7 @@ import '../../../domain/entities/transaction.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/device_provider.dart';
 import '../../providers/transaction_provider.dart';
+import '../../providers/department_provider.dart';
 import '../../widgets/hebrew_scaffold.dart';
 import '../../widgets/loading_indicator.dart';
 import '../../widgets/error_display.dart';
@@ -36,17 +37,25 @@ class _UserInventoryReportScreenState
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
-    final userDepartment = currentUser?.department;
+    final userDepartmentId = currentUser?.departmentId;
+    final departmentsAsync = ref.watch(departmentsProvider);
+    final departmentName = _getDepartmentName(
+      departmentsAsync,
+      userDepartmentId,
+    );
 
-    if (userDepartment == null) {
+    if (userDepartmentId == null) {
       return HebrewScaffold(
         title: 'דוח מלאי אישי',
         body: const ErrorDisplay(message: 'לא נמצא מחלקה למשתמש'),
       );
     }
 
-    final allocationsAsync =
-        ref.watch(departmentAllocationsProvider(userDepartment));
+    final allocationsAsync = ref.watch(departmentAllocationsProvider((
+      departmentId: userDepartmentId,
+      startDate: null,
+      endDate: null,
+    )));
     final transactionsAsync = ref.watch(transactionsProvider);
 
     return HebrewScaffold(
@@ -202,7 +211,10 @@ class _UserInventoryReportScreenState
                       padding: const EdgeInsets.all(16),
                       children: [
                         // Summary Card
-                        _buildSummaryCard(filteredAllocations, userDepartment),
+                        _buildSummaryCard(
+                          filteredAllocations,
+                          departmentName ?? userDepartmentId,
+                        ),
                         const SizedBox(height: 24),
 
                         // Allocations by device
@@ -238,8 +250,7 @@ class _UserInventoryReportScreenState
 
   Widget _buildSummaryCard(
       List<DeviceAllocation> allocations, String department) {
-    final activeAllocations =
-        allocations.where((a) => a.isActive).toList();
+    final activeAllocations = allocations.where((a) => a.isActive).toList();
     final totalQuantity =
         activeAllocations.fold<int>(0, (sum, a) => sum + a.quantity);
     final uniqueDevices =
@@ -337,8 +348,8 @@ class _UserInventoryReportScreenState
       return allocations.any((a) => t.id == a.id);
     }).toList();
 
-    final activeAllocation =
-        allocations.firstWhere((a) => a.isActive, orElse: () => allocations.first);
+    final activeAllocation = allocations.firstWhere((a) => a.isActive,
+        orElse: () => allocations.first);
     final totalQuantity = activeAllocation.quantity;
 
     return Card(
@@ -500,11 +511,19 @@ class _UserInventoryReportScreenState
   void _exportToPDF() async {
     try {
       final currentUser = ref.read(currentUserProvider);
-      final userDepartment = currentUser?.department;
-      if (userDepartment == null) return;
+      final userDepartmentId = currentUser?.departmentId;
+      if (userDepartmentId == null) return;
 
-      final allocationsAsync =
-          ref.read(departmentAllocationsProvider(userDepartment));
+      final departmentName = _getDepartmentName(
+        ref.read(departmentsProvider),
+        userDepartmentId,
+      );
+
+      final allocationsAsync = ref.read(departmentAllocationsProvider((
+        departmentId: userDepartmentId,
+        startDate: null,
+        endDate: null,
+      )));
       if (!allocationsAsync.hasValue) return;
 
       final allocations = allocationsAsync.value!;
@@ -524,12 +543,11 @@ class _UserInventoryReportScreenState
         return true;
       }).toList();
 
-      final pdfBytes = await _reportExportService.generateUserInventoryReportPDF(
+      final pdfBytes =
+          await _reportExportService.generateUserInventoryReportPDF(
         allocations: filteredAllocations,
-        userName: currentUser?.name ?? 'משתמש',
-        department: userDepartment,
-        startDate: _startDate,
-        endDate: _endDate,
+        userName: currentUser?.fullName ?? 'משתמש',
+        department: departmentName ?? userDepartmentId,
       );
 
       final fileName =
@@ -576,11 +594,14 @@ class _UserInventoryReportScreenState
   void _exportToCSV() async {
     try {
       final currentUser = ref.read(currentUserProvider);
-      final userDepartment = currentUser?.department;
-      if (userDepartment == null) return;
+      final userDepartmentId = currentUser?.departmentId;
+      if (userDepartmentId == null) return;
 
-      final allocationsAsync =
-          ref.read(departmentAllocationsProvider(userDepartment));
+      final allocationsAsync = ref.read(departmentAllocationsProvider((
+        departmentId: userDepartmentId,
+        startDate: null,
+        endDate: null,
+      )));
       if (!allocationsAsync.hasValue) return;
 
       final allocations = allocationsAsync.value!;
@@ -600,11 +621,9 @@ class _UserInventoryReportScreenState
         return true;
       }).toList();
 
-      final csvString = await _reportExportService.generateAllocationsReportCSV(
+      final csvString = _reportExportService.generateAllocationsReportCSV(
         allocations: filteredAllocations,
-        department: userDepartment,
-        startDate: _startDate,
-        endDate: _endDate,
+        department: userDepartmentId,
       );
 
       final fileName =
@@ -647,5 +666,25 @@ class _UserInventoryReportScreenState
         );
       }
     }
+  }
+
+  String? _getDepartmentName(
+    AsyncValue<List<dynamic>> departmentsAsync,
+    String? departmentId,
+  ) {
+    if (departmentId == null) return null;
+
+    return departmentsAsync.when(
+      data: (departments) {
+        for (final department in departments) {
+          if (department.id == departmentId) {
+            return department.name as String?;
+          }
+        }
+        return null;
+      },
+      loading: () => null,
+      error: (_, __) => null,
+    );
   }
 }

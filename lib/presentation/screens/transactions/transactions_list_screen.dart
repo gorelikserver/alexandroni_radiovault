@@ -5,13 +5,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/enums/transaction_status.dart';
 import '../../../core/enums/transaction_type.dart';
 import '../../../domain/entities/transaction.dart';
-import '../../../data/models/transaction_model.dart';
 import '../../providers/transaction_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_display.dart';
 import 'transaction_sign_screen.dart';
-import 'transaction_photo_screen.dart';
 import 'transaction_form_screen.dart';
 import 'transaction_detail_screen.dart';
 
@@ -251,9 +249,7 @@ class _TransactionsListScreenState
   List<Transaction> _filterTransactions(List<Transaction> transactions) {
     return transactions.where((transaction) {
       final matchesSearch = _searchQuery.isEmpty ||
-          transaction.transactionNumber.toLowerCase().contains(_searchQuery) ||
-          (transaction.department?.toLowerCase().contains(_searchQuery) ??
-              false);
+          transaction.transactionNumber.toLowerCase().contains(_searchQuery);
 
       final matchesStatus =
           _selectedStatus == null || transaction.status == _selectedStatus;
@@ -364,14 +360,6 @@ class _TransactionsListScreenState
                     'כמות',
                     transaction.quantity.toString(),
                   ),
-                  if (transaction.department != null) ...[
-                    const SizedBox(height: 8),
-                    _buildDetailRow(
-                      Icons.business_outlined,
-                      'מחלקה',
-                      transaction.department!,
-                    ),
-                  ],
                   const SizedBox(height: 8),
                   _buildDetailRow(
                     Icons.calendar_today,
@@ -381,36 +369,26 @@ class _TransactionsListScreenState
                   // Action Button for pending transactions
                   if (transaction.status ==
                           TransactionStatus.pendingSignatures ||
-                      transaction.status == TransactionStatus.draft) ...[
+                      transaction.status == TransactionStatus.draft ||
+                      transaction.status ==
+                          TransactionStatus.pendingReceiver) ...[
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () => _handleTransactionAction(transaction),
                         icon: const Icon(Icons.edit, size: 20),
-                        label: const Text('חתום על התנועה'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryColor,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
+                        label: Text(
+                          transaction.status ==
+                                  TransactionStatus.pendingReceiver
+                              ? 'חתום וצרף תמונה'
+                              : 'חתום על התנועה',
                         ),
-                      ),
-                    ),
-                  ],
-                  if (transaction.status ==
-                      TransactionStatus.pendingReceiver) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () => _handleTransactionAction(transaction),
-                        icon: const Icon(Icons.camera_alt, size: 20),
-                        label: const Text('צרף תמונה'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.warningColor,
+                          backgroundColor: transaction.status ==
+                                  TransactionStatus.pendingReceiver
+                              ? AppTheme.warningColor
+                              : AppTheme.primaryColor,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
@@ -469,7 +447,7 @@ class _TransactionsListScreenState
         ),
       ),
     );
-    
+
     // Refresh if needed
     if (result == true) {
       ref.refresh(transactionsProvider);
@@ -478,23 +456,12 @@ class _TransactionsListScreenState
 
   Future<void> _handleTransactionAction(Transaction transaction) async {
     if (transaction.status == TransactionStatus.pendingSignatures ||
-        transaction.status == TransactionStatus.draft) {
-      // Navigate to sign screen
+        transaction.status == TransactionStatus.draft ||
+        transaction.status == TransactionStatus.pendingReceiver) {
+      // Navigate to sign screen (includes both signature and photo)
       final result = await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) => TransactionSignScreen(
-            transaction: transaction,
-          ),
-        ),
-      );
-      if (result == true) {
-        ref.refresh(transactionsProvider);
-      }
-    } else if (transaction.status == TransactionStatus.pendingReceiver) {
-      // Navigate to photo screen
-      final result = await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => TransactionPhotoScreen(
             transaction: transaction,
           ),
         ),

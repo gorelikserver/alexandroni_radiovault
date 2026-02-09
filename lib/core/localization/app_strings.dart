@@ -111,7 +111,6 @@ class AppStrings {
   static const String noNotifications = 'אין התראות חדשות';
   static const String newTransactionPending = 'תנועה חדשה ממתינה';
   static const String transactionCompleted = 'תנועה הושלמה';
-  static const String lowStockAlert = 'התראת מלאי נמוך';
   static const String deviceAssigned = 'מכשיר הוקצה';
 
   // Errors

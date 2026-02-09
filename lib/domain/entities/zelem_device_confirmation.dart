@@ -5,6 +5,7 @@ class ZelemDeviceConfirmation extends Equatable {
   final String id;
   final String responseId;
   final String deviceId;
+  final String? departmentId; // FK to departments table
   final int expectedQuantity;
   final int confirmedQuantity;
   final String? discrepancyNotes;
@@ -17,6 +18,7 @@ class ZelemDeviceConfirmation extends Equatable {
     required this.id,
     required this.responseId,
     required this.deviceId,
+    this.departmentId,
     required this.expectedQuantity,
     required this.confirmedQuantity,
     this.discrepancyNotes,
@@ -43,6 +45,7 @@ class ZelemDeviceConfirmation extends Equatable {
         id,
         responseId,
         deviceId,
+        departmentId,
         expectedQuantity,
         confirmedQuantity,
         discrepancyNotes,
@@ -56,6 +59,7 @@ class ZelemDeviceConfirmation extends Equatable {
     String? id,
     String? responseId,
     String? deviceId,
+    String? departmentId,
     int? expectedQuantity,
     int? confirmedQuantity,
     String? discrepancyNotes,
@@ -68,6 +72,7 @@ class ZelemDeviceConfirmation extends Equatable {
       id: id ?? this.id,
       responseId: responseId ?? this.responseId,
       deviceId: deviceId ?? this.deviceId,
+      departmentId: departmentId ?? this.departmentId,
       expectedQuantity: expectedQuantity ?? this.expectedQuantity,
       confirmedQuantity: confirmedQuantity ?? this.confirmedQuantity,
       discrepancyNotes: discrepancyNotes ?? this.discrepancyNotes,

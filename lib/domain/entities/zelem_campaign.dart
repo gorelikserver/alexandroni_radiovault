@@ -9,7 +9,7 @@ class ZelemCampaign extends Equatable {
   final DateTime startDate;
   final DateTime? endDate;
   final String status; // 'active', 'completed', 'cancelled'
-  final List<String> targetDepartments;
+  final List<String> targetDepartmentIds; // FK array to departments table
   final bool canCloseIncomplete;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -22,7 +22,7 @@ class ZelemCampaign extends Equatable {
     required this.startDate,
     this.endDate,
     required this.status,
-    required this.targetDepartments,
+    required this.targetDepartmentIds,
     required this.canCloseIncomplete,
     required this.createdAt,
     required this.updatedAt,
@@ -52,7 +52,7 @@ class ZelemCampaign extends Equatable {
         startDate,
         endDate,
         status,
-        targetDepartments,
+        targetDepartmentIds,
         canCloseIncomplete,
         createdAt,
         updatedAt,
@@ -66,7 +66,7 @@ class ZelemCampaign extends Equatable {
     DateTime? startDate,
     DateTime? endDate,
     String? status,
-    List<String>? targetDepartments,
+    List<String>? targetDepartmentIds,
     bool? canCloseIncomplete,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -79,7 +79,7 @@ class ZelemCampaign extends Equatable {
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       status: status ?? this.status,
-      targetDepartments: targetDepartments ?? this.targetDepartments,
+      targetDepartmentIds: targetDepartmentIds ?? this.targetDepartmentIds,
       canCloseIncomplete: canCloseIncomplete ?? this.canCloseIncomplete,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

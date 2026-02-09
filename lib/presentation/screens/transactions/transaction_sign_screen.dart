@@ -11,7 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/transaction.dart';
 import '../../providers/transaction_provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/loading_indicator.dart';
+import '../../providers/department_provider.dart';
 
 class TransactionSignScreen extends ConsumerStatefulWidget {
   final Transaction transaction;
@@ -180,6 +180,11 @@ class _TransactionSignScreenState extends ConsumerState<TransactionSignScreen> {
   }
 
   Widget _buildTransactionDetailsCard() {
+    final departmentsAsync = ref.watch(departmentsProvider);
+    final departmentName = _getDepartmentName(
+      departmentsAsync,
+      widget.transaction.departmentId,
+    );
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
@@ -212,10 +217,30 @@ class _TransactionSignScreenState extends ConsumerState<TransactionSignScreen> {
             const SizedBox(height: 8),
             _buildDetailRow('כמות', widget.transaction.quantity.toString()),
             const SizedBox(height: 8),
-            _buildDetailRow('מחלקה', widget.transaction.department ?? '-'),
+            _buildDetailRow('מחלקה', departmentName ?? '-'),
           ],
         ),
       ),
+    );
+  }
+
+  String? _getDepartmentName(
+    AsyncValue<List<dynamic>> departmentsAsync,
+    String? departmentId,
+  ) {
+    if (departmentId == null) return null;
+
+    return departmentsAsync.when(
+      data: (departments) {
+        for (final department in departments) {
+          if (department.id == departmentId) {
+            return department.name as String?;
+          }
+        }
+        return null;
+      },
+      loading: () => null,
+      error: (_, __) => null,
     );
   }
 

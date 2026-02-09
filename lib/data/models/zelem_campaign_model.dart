@@ -9,7 +9,7 @@ class ZelemCampaignModel extends ZelemCampaign {
     required super.startDate,
     super.endDate,
     required super.status,
-    required super.targetDepartments,
+    required super.targetDepartmentIds,
     required super.canCloseIncomplete,
     required super.createdAt,
     required super.updatedAt,
@@ -25,7 +25,7 @@ class ZelemCampaignModel extends ZelemCampaign {
       endDate:
           json['end_date'] != null ? DateTime.parse(json['end_date'] as String) : null,
       status: json['status'] as String,
-      targetDepartments: (json['target_departments'] as List<dynamic>?)
+      targetDepartmentIds: (json['target_department_ids'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           [],
@@ -44,7 +44,7 @@ class ZelemCampaignModel extends ZelemCampaign {
       'start_date': startDate.toIso8601String(),
       'end_date': endDate?.toIso8601String(),
       'status': status,
-      'target_departments': targetDepartments,
+      'target_department_ids': targetDepartmentIds,
       'can_close_incomplete': canCloseIncomplete,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
@@ -60,7 +60,7 @@ class ZelemCampaignModel extends ZelemCampaign {
       startDate: entity.startDate,
       endDate: entity.endDate,
       status: entity.status,
-      targetDepartments: entity.targetDepartments,
+      targetDepartmentIds: entity.targetDepartmentIds,
       canCloseIncomplete: entity.canCloseIncomplete,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,

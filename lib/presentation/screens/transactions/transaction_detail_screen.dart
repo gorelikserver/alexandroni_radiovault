@@ -7,6 +7,7 @@ import '../../../domain/entities/transaction.dart';
 import '../../../core/enums/transaction_status.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/device_provider.dart';
+import '../../providers/department_provider.dart';
 import 'transaction_sign_screen.dart';
 
 class TransactionDetailScreen extends ConsumerStatefulWidget {
@@ -30,6 +31,11 @@ class _TransactionDetailScreenState
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
     final devicesAsync = ref.watch(devicesProvider);
+    final departmentsAsync = ref.watch(departmentsProvider);
+    final departmentName = _getDepartmentName(
+      departmentsAsync,
+      widget.transaction.departmentId,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -64,7 +70,7 @@ class _TransactionDetailScreenState
                 const SizedBox(height: 16),
 
                 // Transaction Info Card
-                _buildInfoCard(),
+                _buildInfoCard(departmentName),
                 const SizedBox(height: 16),
 
                 // Device Info Card
@@ -76,12 +82,12 @@ class _TransactionDetailScreenState
                       );
                       return _buildDeviceCard(device);
                     } catch (e) {
-                      return Card(
+                      return const Card(
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.all(16),
                           child: Text(
                             'מכשיר לא נמצא',
-                            style: const TextStyle(color: Colors.orange),
+                            style: TextStyle(color: Colors.orange),
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -104,22 +110,22 @@ class _TransactionDetailScreenState
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
-
-              // Signatures Card (if available)
-              if (widget.transaction.issuerSignatureId != null ||
-                  widget.transaction.receiverSignatureId != null)
-                _buildSignaturesCard(),
-
-              const SizedBox(height: 16),
-
-              // PDF Card
-              if (widget.transaction.pdfUrl != null) ...[
-                _buildPDFCard(),
                 const SizedBox(height: 16),
-              ],
 
-              // Action Buttons
+                // Signatures Card (if available)
+                if (widget.transaction.issuerSignatureId != null ||
+                    widget.transaction.receiverSignatureId != null)
+                  _buildSignaturesCard(),
+
+                const SizedBox(height: 16),
+
+                // PDF Card
+                if (widget.transaction.pdfUrl != null) ...[
+                  _buildPDFCard(),
+                  const SizedBox(height: 16),
+                ],
+
+                // Action Buttons
                 _buildActionButtons(currentUser),
               ],
             ),
@@ -182,7 +188,7 @@ class _TransactionDetailScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: widget.transaction.pdfUrl != null 
+                color: widget.transaction.pdfUrl != null
                     ? Colors.green.withOpacity(0.2)
                     : Colors.orange.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(20),
@@ -191,24 +197,24 @@ class _TransactionDetailScreenState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    widget.transaction.pdfUrl != null 
-                        ? Icons.check_circle 
+                    widget.transaction.pdfUrl != null
+                        ? Icons.check_circle
                         : Icons.pending,
                     size: 16,
-                    color: widget.transaction.pdfUrl != null 
-                        ? Colors.green 
+                    color: widget.transaction.pdfUrl != null
+                        ? Colors.green
                         : Colors.orange,
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    widget.transaction.pdfUrl != null 
+                    widget.transaction.pdfUrl != null
                         ? 'PDF זמין להורדה'
                         : 'PDF לא זמין',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: widget.transaction.pdfUrl != null 
-                          ? Colors.green 
+                      color: widget.transaction.pdfUrl != null
+                          ? Colors.green
                           : Colors.orange,
                     ),
                   ),
@@ -221,7 +227,7 @@ class _TransactionDetailScreenState
     );
   }
 
-  Widget _buildInfoCard() {
+  Widget _buildInfoCard(String? departmentName) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -255,12 +261,12 @@ class _TransactionDetailScreenState
               'כמות',
               widget.transaction.quantity.toString(),
             ),
-            if (widget.transaction.department != null) ...[
+            if (departmentName != null) ...[
               const SizedBox(height: 12),
               _buildDetailRow(
                 Icons.business,
                 'מחלקה',
-                widget.transaction.department!,
+                departmentName,
               ),
             ],
             const SizedBox(height: 12),
@@ -405,12 +411,12 @@ class _TransactionDetailScreenState
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => _downloadPDF(widget.transaction.pdfUrl!),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
+        child: const Padding(
+          padding: EdgeInsets.all(20),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
+              Text(
                 'הורד מסמך PDF',
                 style: TextStyle(
                   fontSize: 18,
@@ -418,8 +424,8 @@ class _TransactionDetailScreenState
                   color: Colors.green,
                 ),
               ),
-              const SizedBox(width: 12),
-              const Icon(
+              SizedBox(width: 12),
+              Icon(
                 Icons.picture_as_pdf,
                 size: 32,
                 color: Colors.green,
@@ -432,8 +438,9 @@ class _TransactionDetailScreenState
   }
 
   Widget _buildActionButtons(currentUser) {
-    final canSign = widget.transaction.status == TransactionStatus.pendingSignatures ||
-        widget.transaction.status == TransactionStatus.pendingReceiver;
+    final canSign =
+        widget.transaction.status == TransactionStatus.pendingSignatures ||
+            widget.transaction.status == TransactionStatus.pendingReceiver;
 
     if (!canSign) return const SizedBox.shrink();
 
@@ -499,9 +506,29 @@ class _TransactionDetailScreenState
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
   }
 
+  String? _getDepartmentName(
+    AsyncValue<List<dynamic>> departmentsAsync,
+    String? departmentId,
+  ) {
+    if (departmentId == null) return null;
+
+    return departmentsAsync.when(
+      data: (departments) {
+        for (final department in departments) {
+          if (department.id == departmentId) {
+            return department.name as String?;
+          }
+        }
+        return null;
+      },
+      loading: () => null,
+      error: (_, __) => null,
+    );
+  }
+
   Future<void> _downloadPDF(String pdfUrl) async {
     if (!mounted) return;
-    
+
     // Show options bottom sheet
     await showModalBottomSheet(
       context: context,
@@ -522,7 +549,8 @@ class _TransactionDetailScreenState
             ),
             const Divider(height: 24),
             ListTile(
-              leading: const Icon(Icons.open_in_browser, color: AppTheme.primaryColor),
+              leading: const Icon(Icons.open_in_browser,
+                  color: AppTheme.primaryColor),
               title: const Text('פתח בדפדפן'),
               subtitle: const Text('פתח את הקובץ בדפדפן חיצוני'),
               onTap: () {
@@ -592,7 +620,7 @@ class _TransactionDetailScreenState
   Future<void> _downloadFile(String pdfUrl) async {
     try {
       setState(() => _isLoading = true);
-      
+
       // Launch URL with download mode
       final uri = Uri.parse(pdfUrl);
       if (await canLaunchUrl(uri)) {
@@ -600,7 +628,7 @@ class _TransactionDetailScreenState
           uri,
           mode: LaunchMode.externalApplication,
         );
-        
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

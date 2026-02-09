@@ -19,7 +19,7 @@ class FCMService {
   bool get isInitialized => false;
 
   Stream<NotificationNavigationData> get navigationStream =>
-      Stream.empty();
+      const Stream.empty();
 
   Future<void> initialize() async {
     print('FCM not supported on web platform');

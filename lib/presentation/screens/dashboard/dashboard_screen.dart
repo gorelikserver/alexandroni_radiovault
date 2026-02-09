@@ -8,6 +8,7 @@ import '../devices/device_form_screen.dart';
 import '../users/users_list_screen.dart';
 import '../reports/inventory_report_screen.dart';
 import '../reports/zelem_campaign_list_screen.dart';
+import '../departments/department_list_screen.dart';
 import '../settings/settings_screen.dart';
 
 /// Dashboard screen - main overview screen with beautiful stats
@@ -175,16 +176,6 @@ class DashboardScreen extends ConsumerWidget {
                           delay: 200,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _StatCard(
-                          title: 'מלאי נמוך',
-                          value: '${stats['lowStock']}',
-                          icon: Icons.warning_amber_rounded,
-                          color: Colors.red,
-                          delay: 300,
-                        ),
-                      ),
                     ],
                   ),
                 ],
@@ -266,6 +257,22 @@ class DashboardScreen extends ConsumerWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => const ZelemCampaignListScreen(),
+                    ),
+                  );
+                },
+              ),
+            const SizedBox(height: 12),
+            // Departments button for admins
+            if (user?.role.name == 'admin')
+              _QuickActionCard(
+                title: AppStrings.departments,
+                icon: Icons.business_outlined,
+                color: Colors.orange,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DepartmentListScreen(),
                     ),
                   );
                 },

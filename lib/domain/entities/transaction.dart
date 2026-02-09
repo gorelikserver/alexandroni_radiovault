@@ -11,7 +11,7 @@ class Transaction extends Equatable {
   final String? fromUserId;
   final String toUserId;
   final int quantity;
-  final String? department;
+  final String? departmentId; // FK to departments table
   final TransactionStatus status;
   final Map<String, dynamic>? formData;
   final String? rejectionReason;
@@ -33,7 +33,7 @@ class Transaction extends Equatable {
     this.fromUserId,
     required this.toUserId,
     required this.quantity,
-    this.department,
+    this.departmentId,
     required this.status,
     this.formData,
     this.rejectionReason,
@@ -77,9 +77,7 @@ class Transaction extends Equatable {
 
   /// Check if specific user is involved in transaction
   bool isUserInvolved(String userId) {
-    return userId == toUserId ||
-        userId == fromUserId ||
-        userId == initiatedBy;
+    return userId == toUserId || userId == fromUserId || userId == initiatedBy;
   }
 
   /// Get duration since creation
@@ -94,7 +92,7 @@ class Transaction extends Equatable {
     String? fromUserId,
     String? toUserId,
     int? quantity,
-    String? department,
+    String? departmentId,
     TransactionStatus? status,
     Map<String, dynamic>? formData,
     String? rejectionReason,
@@ -116,7 +114,7 @@ class Transaction extends Equatable {
       fromUserId: fromUserId ?? this.fromUserId,
       toUserId: toUserId ?? this.toUserId,
       quantity: quantity ?? this.quantity,
-      department: department ?? this.department,
+      departmentId: departmentId ?? this.departmentId,
       status: status ?? this.status,
       formData: formData ?? this.formData,
       rejectionReason: rejectionReason ?? this.rejectionReason,
@@ -141,7 +139,7 @@ class Transaction extends Equatable {
         fromUserId,
         toUserId,
         quantity,
-        department,
+        departmentId,
         status,
         formData,
         rejectionReason,

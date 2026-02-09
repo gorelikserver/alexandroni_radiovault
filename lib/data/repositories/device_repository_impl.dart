@@ -35,7 +35,8 @@ class DeviceRepositoryImpl implements DeviceRepository {
       try {
         final cachedDevices = await localDataSource.getCachedDevices();
         if (cachedDevices.isEmpty) {
-          return const Left(NetworkFailure('אין חיבור לאינטרנט ואין נתונים שמורים'));
+          return const Left(
+              NetworkFailure('אין חיבור לאינטרנט ואין נתונים שמורים'));
         }
         return Right(cachedDevices);
       } catch (e) {
@@ -86,7 +87,8 @@ class DeviceRepositoryImpl implements DeviceRepository {
           final lowerQuery = query.toLowerCase();
           return device.deviceId.toLowerCase().contains(lowerQuery) ||
               device.modelType.toLowerCase().contains(lowerQuery) ||
-              (device.manufacturer?.toLowerCase().contains(lowerQuery) ?? false);
+              (device.manufacturer?.toLowerCase().contains(lowerQuery) ??
+                  false);
         }).toList();
         return Right(filtered);
       } catch (e) {
@@ -152,27 +154,8 @@ class DeviceRepositoryImpl implements DeviceRepository {
   }
 
   @override
-  Future<Either<Failure, List<Device>>> getLowStockDevices() async {
-    if (await networkInfo.isConnected) {
-      try {
-        final devices = await remoteDataSource.getLowStockDevices();
-        return Right(devices);
-      } catch (e) {
-        return Left(ServerFailure(e.toString()));
-      }
-    } else {
-      try {
-        final cachedDevices = await localDataSource.getCachedDevices();
-        final lowStock = cachedDevices.where((d) => d.hasLowStock).toList();
-        return Right(lowStock);
-      } catch (e) {
-        return const Left(CacheFailure());
-      }
-    }
-  }
-
-  @override
-  Future<Either<Failure, List<Device>>> getDevicesByStatus(String status) async {
+  Future<Either<Failure, List<Device>>> getDevicesByStatus(
+      String status) async {
     if (await networkInfo.isConnected) {
       try {
         final devices = await remoteDataSource.getDevicesByStatus(status);
@@ -183,13 +166,33 @@ class DeviceRepositoryImpl implements DeviceRepository {
     } else {
       try {
         final cachedDevices = await localDataSource.getCachedDevices();
-        final filtered = cachedDevices
-            .where((d) => d.status.name == status)
-            .toList();
+        final filtered =
+            cachedDevices.where((d) => d.status.name == status).toList();
         return Right(filtered);
       } catch (e) {
         return const Left(CacheFailure());
       }
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Device>>> createDevicesBatch(
+      List<Device> devices) async {
+    if (!await networkInfo.isConnected) {
+      return const Left(NetworkFailure('נדרש חיבור לאינטרנט ליצירת מכשירים'));
+    }
+
+    try {
+      final deviceModels =
+          devices.map((d) => DeviceModel.fromEntity(d)).toList();
+      final created = await remoteDataSource.createDevicesBatch(deviceModels);
+
+      // Refresh cache
+      await _refreshCache();
+
+      return Right(created);
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
     }
   }
 

@@ -119,6 +119,28 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<Device>>> {
     );
   }
 
+  /// Create multiple devices in batch
+  Future<bool> createDevicesBatch(List<Device> devices) async {
+    if (devices.isEmpty) {
+      state = AsyncValue.error('No devices to create', StackTrace.current);
+      return false;
+    }
+
+    final result = await _repository.createDevicesBatch(devices);
+
+    return result.fold(
+      (failure) {
+        state = AsyncValue.error(failure.message, StackTrace.current);
+        return false;
+      },
+      (createdDevices) {
+        // Reload devices
+        loadDevices();
+        return true;
+      },
+    );
+  }
+
   /// Update device
   Future<bool> updateDevice(Device device) async {
     final result = await _repository.updateDevice(device);
@@ -195,17 +217,6 @@ final devicesProvider =
   },
 );
 
-/// Low stock devices provider
-final lowStockDevicesProvider = FutureProvider<List<Device>>((ref) async {
-  final repository = ref.watch(deviceRepositoryProvider);
-  final result = await repository.getLowStockDevices();
-
-  return result.fold(
-    (failure) => throw Exception(failure.message),
-    (devices) => devices,
-  );
-});
-
 /// Device statistics provider
 final deviceStatsProvider = Provider<Map<String, int>>((ref) {
   final devicesAsync = ref.watch(devicesProvider);
@@ -216,20 +227,17 @@ final deviceStatsProvider = Provider<Map<String, int>>((ref) {
         'total': devices.length,
         'available': devices.where((d) => d.availableQuantity > 0).length,
         'allocated': devices.where((d) => d.allocatedQuantity > 0).length,
-        'lowStock': devices.where((d) => d.hasLowStock).length,
       };
     },
     loading: () => {
       'total': 0,
       'available': 0,
       'allocated': 0,
-      'lowStock': 0,
     },
     error: (_, __) => {
       'total': 0,
       'available': 0,
       'allocated': 0,
-      'lowStock': 0,
     },
   );
 });
@@ -240,10 +248,10 @@ final selectedDeviceProvider = StateProvider<Device?>((ref) => null);
 /// Department devices provider - for regular users to see their department's inventory
 final departmentDevicesProvider =
     FutureProvider.autoDispose.family<List<Device>, String>(
-  (ref, department) async {
+  (ref, departmentId) async {
     final remoteDataSource = DeviceRemoteDataSource();
     try {
-      return await remoteDataSource.getDevicesByDepartment(department);
+      return await remoteDataSource.getDevicesByDepartment(departmentId);
     } catch (e) {
       throw Exception('Failed to fetch department devices: $e');
     }
@@ -274,9 +282,9 @@ final userDevicesProvider =
   }
 
   // Regular users see only their department's devices
-  if (currentUser.department != null) {
+  if (currentUser.departmentId != null) {
     final departmentDevicesAsync = ref.watch(
-      departmentDevicesProvider(currentUser.department!),
+      departmentDevicesProvider(currentUser.departmentId!),
     );
     return departmentDevicesAsync.when(
       data: (devices) => devices,
@@ -304,12 +312,12 @@ final userAllocationsProvider =
 /// Department allocations provider - get allocations for a department with date range
 final departmentAllocationsProvider = FutureProvider.autoDispose.family<
     List<DeviceAllocation>,
-    ({String department, DateTime? startDate, DateTime? endDate})>(
+    ({String departmentId, DateTime? startDate, DateTime? endDate})>(
   (ref, params) async {
     final dataSource = ref.watch(deviceAllocationDataSourceProvider);
     try {
       return await dataSource.getDepartmentAllocations(
-        params.department,
+        params.departmentId,
         startDate: params.startDate,
         endDate: params.endDate,
       );
@@ -322,8 +330,8 @@ final departmentAllocationsProvider = FutureProvider.autoDispose.family<
 /// Department statistics provider - calculates stats for a specific department
 final departmentStatsProvider =
     Provider.autoDispose.family<Map<String, int>, String>(
-  (ref, department) {
-    final devicesAsync = ref.watch(departmentDevicesProvider(department));
+  (ref, departmentId) {
+    final devicesAsync = ref.watch(departmentDevicesProvider(departmentId));
 
     return devicesAsync.when(
       data: (devices) {
@@ -331,20 +339,17 @@ final departmentStatsProvider =
           'total': devices.length,
           'available': devices.where((d) => d.availableQuantity > 0).length,
           'allocated': devices.where((d) => d.allocatedQuantity > 0).length,
-          'lowStock': devices.where((d) => d.hasLowStock).length,
         };
       },
       loading: () => {
         'total': 0,
         'available': 0,
         'allocated': 0,
-        'lowStock': 0,
       },
       error: (_, __) => {
         'total': 0,
         'available': 0,
         'allocated': 0,
-        'lowStock': 0,
       },
     );
   },
@@ -359,7 +364,6 @@ final userDeviceStatsProvider = Provider.autoDispose<Map<String, int>>((ref) {
       'total': 0,
       'available': 0,
       'allocated': 0,
-      'lowStock': 0,
     };
   }
 
@@ -369,14 +373,13 @@ final userDeviceStatsProvider = Provider.autoDispose<Map<String, int>>((ref) {
   }
 
   // Regular users see department stats
-  if (currentUser.department != null) {
-    return ref.watch(departmentStatsProvider(currentUser.department!));
+  if (currentUser.departmentId != null) {
+    return ref.watch(departmentStatsProvider(currentUser.departmentId!));
   }
 
   return {
     'total': 0,
     'available': 0,
     'allocated': 0,
-    'lowStock': 0,
   };
 });

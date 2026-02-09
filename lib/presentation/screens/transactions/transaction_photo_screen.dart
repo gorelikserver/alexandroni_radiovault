@@ -9,7 +9,7 @@ import '../../../core/theme/app_theme.dart';
 
 import '../../../domain/entities/transaction.dart';
 import '../../providers/transaction_provider.dart';
-import '../../widgets/loading_indicator.dart';
+import '../../providers/services_provider.dart';
 
 class TransactionPhotoScreen extends ConsumerStatefulWidget {
   final Transaction transaction;
@@ -431,10 +431,28 @@ class _TransactionPhotoScreenState
     });
 
     try {
-      // TODO: Upload photo to storage first, get URL, then call with it
+      // Read photo bytes
+      Uint8List photoBytes;
+      if (kIsWeb) {
+        // Web platform
+        photoBytes = await _pickedFile!.readAsBytes();
+      } else {
+        // Mobile platform
+        photoBytes = await File(_pickedFile!.path!).readAsBytes();
+      }
+
+      // Upload photo to storage
+      final storageService = ref.read(storageServiceProvider);
+      final photoUrl = await storageService.uploadDevicePhoto(
+        photoBytes: photoBytes,
+        deviceId: widget.transaction.deviceId ?? 'unknown',
+        transactionId: widget.transaction.id,
+      );
+
+      // Attach photo to transaction
       await ref.read(transactionControllerProvider.notifier).attachPhoto(
             widget.transaction.id,
-            '', // TODO: photoUrl from storage upload
+            photoUrl,
           );
 
       if (mounted) {

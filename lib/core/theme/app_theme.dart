@@ -285,7 +285,6 @@ class AppTheme {
         primary: darkPrimaryColor,
         secondary: darkAccentColor,
         error: errorColor,
-        background: darkBackgroundColor,
         surface: darkSurfaceColor,
       ),
 

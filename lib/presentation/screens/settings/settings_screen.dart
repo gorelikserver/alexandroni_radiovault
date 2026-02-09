@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/department_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/hebrew_scaffold.dart';
 
@@ -13,6 +14,22 @@ class SettingsScreen extends ConsumerWidget {
     final currentUser = ref.watch(currentUserProvider);
     final themeMode = ref.watch(themeModeProvider);
     final isDarkMode = ref.watch(isDarkModeProvider);
+    final departmentsAsync = ref.watch(departmentsProvider);
+
+    String? departmentName;
+    if (currentUser?.departmentId != null) {
+      departmentName = departmentsAsync.maybeWhen(
+        data: (departments) {
+          for (final department in departments) {
+            if (department.id == currentUser!.departmentId) {
+              return department.name;
+            }
+          }
+          return null;
+        },
+        orElse: () => null,
+      );
+    }
 
     return HebrewScaffold(
       title: 'הגדרות',
@@ -37,7 +54,7 @@ class SettingsScreen extends ConsumerWidget {
                   CircleAvatar(
                     radius: 40,
                     backgroundColor: Colors.white.withOpacity(0.2),
-                    child: Icon(
+                    child: const Icon(
                       Icons.person,
                       size: 40,
                       color: Colors.white,
@@ -79,10 +96,12 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (currentUser.department != null) ...[
+                  if (currentUser.departmentId != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'מחלקה: ${currentUser.department}',
+                      departmentName != null
+                          ? 'מחלקה: $departmentName'
+                          : 'מחלקה: לא ידוע',
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.white.withOpacity(0.9),
@@ -108,9 +127,7 @@ class SettingsScreen extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    isDarkMode
-                        ? 'מצב כהה מופעל'
-                        : 'מצב כהה כבוי',
+                    isDarkMode ? 'מצב כהה מופעל' : 'מצב כהה כבוי',
                   ),
                   value: isDarkMode,
                   onChanged: (value) {
@@ -153,7 +170,9 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                     onChanged: (value) {
                       if (value != null) {
-                        ref.read(themeModeProvider.notifier).setThemeMode(value);
+                        ref
+                            .read(themeModeProvider.notifier)
+                            .setThemeMode(value);
                       }
                     },
                   ),

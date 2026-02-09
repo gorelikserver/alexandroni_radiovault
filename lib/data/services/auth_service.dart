@@ -50,6 +50,15 @@ class AuthService {
       return userProfile;
     } on AuthException catch (e) {
       throw AuthFailure(_parseAuthError(e.message));
+    } on NotFoundFailure catch (e) {
+      // Sign out the auth user since they don't have a profile
+      await signOut();
+      throw AuthFailure(
+        'חשבון נמצא אך פרופיל משתמש חסר.\n'
+        'יש לפנות למנהל המערכת ליצירת פרופיל.\n\n'
+        'Account found but user profile is missing.\n'
+        'Please contact administrator to create profile.',
+      );
     } catch (e) {
       if (e is AuthFailure) rethrow;
       throw AuthFailure('שגיאה בהתחברות: ${e.toString()}');
@@ -68,15 +77,28 @@ class AuthService {
   /// Get user profile from database
   Future<AppUser> getUserProfile(String userId) async {
     try {
-      final response = await _supabase
-          .from('users')
-          .select()
-          .eq('id', userId)
-          .single();
+      final response =
+          await _supabase.from('users').select().eq('id', userId).maybeSingle();
+
+      if (response == null) {
+        throw const NotFoundFailure(
+          'פרופיל משתמש לא נמצא. יש ליצור פרופיל משתמש במסד הנתונים.\n'
+          'User profile not found. Please create user profile in database.',
+        );
+      }
 
       return UserModel.fromJson(response);
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST116') {
+        throw const NotFoundFailure(
+          'פרופיל משתמש לא נמצא. יש ליצור פרופיל משתמש במסד הנתונים.\n'
+          'User profile not found. Please create user profile in database.',
+        );
+      }
+      throw NotFoundFailure('שגיאה בטעינת פרופיל: ${e.message}');
     } catch (e) {
-      throw const NotFoundFailure('פרופיל משתמש לא נמצא');
+      if (e is NotFoundFailure) rethrow;
+      throw NotFoundFailure('שגיאה בטעינת פרופיל: ${e.toString()}');
     }
   }
 
@@ -154,7 +176,8 @@ class AuthService {
       return 'סיסמה לא תקינה';
     }
 
-    if (lowerMessage.contains('network') || lowerMessage.contains('connection')) {
+    if (lowerMessage.contains('network') ||
+        lowerMessage.contains('connection')) {
       return 'שגיאת חיבור לשרת';
     }
 

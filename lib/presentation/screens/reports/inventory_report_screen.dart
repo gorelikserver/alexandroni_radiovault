@@ -13,6 +13,7 @@ import '../../../domain/entities/device_allocation.dart';
 import '../../../data/services/report_export_service.dart';
 import '../../providers/device_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/department_provider.dart';
 import '../../widgets/hebrew_scaffold.dart';
 import '../../widgets/loading_indicator.dart';
 
@@ -26,7 +27,7 @@ class InventoryReportScreen extends ConsumerStatefulWidget {
 }
 
 class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
-  String? _selectedDepartment;
+  String? _selectedDepartmentId;
   String _searchQuery = '';
   DateTime? _startDate;
   DateTime? _endDate;
@@ -35,6 +36,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
   @override
   Widget build(BuildContext context) {
     final devicesAsync = ref.watch(devicesProvider);
+    final departmentsAsync = ref.watch(departmentsProvider);
 
     return HebrewScaffold(
       title: 'דוח מלאי',
@@ -174,42 +176,52 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
                 ),
                 const SizedBox(height: 12),
                 // Department filter
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedDepartment,
-                  decoration: InputDecoration(
-                    labelText: 'סינון לפי מחלקה',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: null,
-                      child:
-                          Text('כל המחלקות', textDirection: TextDirection.rtl),
-                    ),
-                    DropdownMenuItem(
-                      value: 'IT',
-                      child: Text('IT', textDirection: TextDirection.rtl),
-                    ),
-                    DropdownMenuItem(
-                      value: 'Security',
-                      child: Text('אבטחה', textDirection: TextDirection.rtl),
-                    ),
-                    DropdownMenuItem(
-                      value: 'Operations',
-                      child: Text('תפעול', textDirection: TextDirection.rtl),
-                    ),
-                    DropdownMenuItem(
-                      value: 'Maintenance',
-                      child: Text('תחזוקה', textDirection: TextDirection.rtl),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    setState(() => _selectedDepartment = value);
+                departmentsAsync.when(
+                  data: (departments) {
+                    final activeDepartments =
+                        departments.where((d) => d.isActive).toList();
+
+                    final validDepartmentId = _selectedDepartmentId != null &&
+                            activeDepartments
+                                .any((d) => d.id == _selectedDepartmentId)
+                        ? _selectedDepartmentId
+                        : null;
+
+                    return DropdownButtonFormField<String>(
+                      initialValue: validDepartmentId,
+                      decoration: InputDecoration(
+                        labelText: 'סינון לפי מחלקה',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                      ),
+                      items: [
+                        const DropdownMenuItem<String>(
+                          value: null,
+                          child: Text('כל המחלקות',
+                              textDirection: TextDirection.rtl),
+                        ),
+                        ...activeDepartments.map((dept) {
+                          return DropdownMenuItem<String>(
+                            value: dept.id,
+                            child: Text(dept.name,
+                                textDirection: TextDirection.rtl),
+                          );
+                        }),
+                      ],
+                      onChanged: (value) {
+                        setState(() => _selectedDepartmentId = value);
+                      },
+                    );
                   },
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, stack) => Text(
+                    'שגיאה בטעינת מחלקות: $error',
+                    style: const TextStyle(color: Colors.red),
+                    textDirection: TextDirection.rtl,
+                  ),
                 ),
               ],
             ),
@@ -247,15 +259,13 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
                 final allocatedDevices = filteredDevices
                     .where((d) => d.allocatedQuantity > 0)
                     .toList();
-                final lowStockDevices =
-                    filteredDevices.where((d) => d.hasLowStock).toList();
 
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
                     // Summary cards
                     _buildSummaryCards(devices.length, availableDevices.length,
-                        allocatedDevices.length, lowStockDevices.length),
+                        allocatedDevices.length),
                     const SizedBox(height: 24),
 
                     // Available inventory section
@@ -273,15 +283,6 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
                     ...allocatedDevices
                         .map((device) => _buildDeviceCard(device)),
                     const SizedBox(height: 24),
-
-                    // Low stock alert section
-                    if (lowStockDevices.isNotEmpty) ...[
-                      _buildSectionTitle('התראת מלאי נמוך',
-                          Icons.warning_amber_outlined, Colors.orange),
-                      const SizedBox(height: 12),
-                      ...lowStockDevices.map((device) =>
-                          _buildDeviceCard(device, isLowStock: true)),
-                    ],
                   ],
                 );
               },
@@ -297,8 +298,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
     );
   }
 
-  Widget _buildSummaryCards(
-      int total, int available, int allocated, int lowStock) {
+  Widget _buildSummaryCards(int total, int available, int allocated) {
     return Row(
       children: [
         Expanded(
@@ -314,11 +314,6 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
         Expanded(
           child: _buildSummaryCard(
               'מוקצים', allocated, Icons.assignment, Colors.orange),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildSummaryCard(
-              'מלאי נמוך', lowStock, Icons.warning, Colors.red),
         ),
       ],
     );
@@ -375,11 +370,10 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
     );
   }
 
-  Widget _buildDeviceCard(Device device, {bool isLowStock = false}) {
+  Widget _buildDeviceCard(Device device) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: isLowStock ? 4 : 1,
-      color: isLowStock ? Colors.red.shade50 : null,
+      elevation: 1,
       child: ListTile(
         title: Text(
           device.modelType,
@@ -487,15 +481,22 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
       if (!devicesAsync.hasValue) return;
 
       final devices = devicesAsync.value!;
-      final allocationsAsync = _selectedDepartment != null
+      final allocationsAsync = _selectedDepartmentId != null
           ? ref.read(departmentAllocationsProvider((
-              department: _selectedDepartment!,
+              departmentId: _selectedDepartmentId!,
               startDate: _startDate,
               endDate: _endDate,
             )))
           : null;
-      final allocations =
-          allocationsAsync?.hasValue == true ? allocationsAsync!.value! : <DeviceAllocation>[];
+      final allocations = allocationsAsync?.hasValue == true
+          ? allocationsAsync!.value!
+          : <DeviceAllocation>[];
+
+      final departmentsAsync = ref.read(departmentsProvider);
+      final departmentName = _getDepartmentName(
+        departmentsAsync,
+        _selectedDepartmentId,
+      );
 
       // Filter devices by search only
       final filteredDevices = devices.where((device) {
@@ -510,7 +511,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
         allocations: allocations,
         startDate: _startDate,
         endDate: _endDate,
-        department: _selectedDepartment,
+        department: departmentName,
       );
 
       final fileName =
@@ -573,15 +574,22 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
       if (!devicesAsync.hasValue) return;
 
       final devices = devicesAsync.value!;
-      final allocationsAsync = _selectedDepartment != null
+      final allocationsAsync = _selectedDepartmentId != null
           ? ref.read(departmentAllocationsProvider((
-              department: _selectedDepartment!,
+              departmentId: _selectedDepartmentId!,
               startDate: _startDate,
               endDate: _endDate,
             )))
           : null;
-      final allocations =
-          allocationsAsync?.hasValue == true ? allocationsAsync!.value! : <DeviceAllocation>[];
+      final allocations = allocationsAsync?.hasValue == true
+          ? allocationsAsync!.value!
+          : <DeviceAllocation>[];
+
+      final departmentsAsync = ref.read(departmentsProvider);
+      final departmentName = _getDepartmentName(
+        departmentsAsync,
+        _selectedDepartmentId,
+      );
 
       // Filter devices by search only
       final filteredDevices = devices.where((device) {
@@ -591,10 +599,10 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
         return matchesSearch;
       }).toList();
 
-      final csvString = await _reportExportService.generateInventoryReportCSV(
+      final csvString = _reportExportService.generateInventoryReportCSV(
         devices: filteredDevices,
         allocations: allocations,
-        department: _selectedDepartment,
+        department: departmentName,
       );
 
       final fileName =
@@ -650,5 +658,25 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
         );
       }
     }
+  }
+
+  String? _getDepartmentName(
+    AsyncValue<List<dynamic>> departmentsAsync,
+    String? departmentId,
+  ) {
+    if (departmentId == null) return null;
+
+    return departmentsAsync.when(
+      data: (departments) {
+        for (final department in departments) {
+          if (department.id == departmentId) {
+            return department.name as String?;
+          }
+        }
+        return null;
+      },
+      loading: () => null,
+      error: (_, __) => null,
+    );
   }
 }

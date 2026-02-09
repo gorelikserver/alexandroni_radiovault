@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import '../../../domain/entities/device.dart';
 import '../../providers/device_provider.dart';
 import 'device_detail_screen.dart';
 
@@ -43,7 +42,7 @@ class _QRScannerScreenState extends ConsumerState<QRScannerScreen> {
     try {
       // Search for device by QR code (device_id)
       final devicesAsync = ref.read(devicesProvider);
-      
+
       await devicesAsync.when(
         data: (devices) async {
           // Find device by device_id or id
@@ -56,10 +55,10 @@ class _QRScannerScreenState extends ConsumerState<QRScannerScreen> {
           if (mounted) {
             // Stop scanner
             await _controller.stop();
-            
+
             // Set selected device
             ref.read(selectedDeviceProvider.notifier).state = device;
-            
+
             // Navigate to detail screen
             final result = await Navigator.pushReplacement(
               context,
@@ -85,7 +84,7 @@ class _QRScannerScreenState extends ConsumerState<QRScannerScreen> {
             duration: const Duration(seconds: 2),
           ),
         );
-        
+
         setState(() {
           _isProcessing = false;
         });
@@ -226,8 +225,7 @@ class ScannerOverlayPainter extends CustomPainter {
     final double top = (size.height - scanAreaSize) / 2;
 
     // Draw semi-transparent overlay
-    final overlayPaint = Paint()
-      ..color = Colors.black.withOpacity(0.5);
+    final overlayPaint = Paint()..color = Colors.black.withOpacity(0.5);
 
     // Top
     canvas.drawRect(
@@ -237,7 +235,8 @@ class ScannerOverlayPainter extends CustomPainter {
 
     // Bottom
     canvas.drawRect(
-      Rect.fromLTWH(0, top + scanAreaSize, size.width, size.height - top - scanAreaSize),
+      Rect.fromLTWH(
+          0, top + scanAreaSize, size.width, size.height - top - scanAreaSize),
       overlayPaint,
     );
 

@@ -11,7 +11,6 @@ enum NotificationType {
   transactionRequest,
   signatureRequired,
   campaignAssigned,
-  lowStock,
   userAdded,
   userUpdated,
   systemAlert,
@@ -37,8 +36,6 @@ enum NotificationType {
         return 'נדרשת חתימה';
       case NotificationType.campaignAssigned:
         return 'שובצת למבצע';
-      case NotificationType.lowStock:
-        return 'מלאי נמוך';
       case NotificationType.userAdded:
         return 'משתמש נוסף';
       case NotificationType.userUpdated:
@@ -72,7 +69,6 @@ enum NotificationType {
         return Colors.amber;
       case NotificationType.transactionCompleted:
         return Colors.green;
-      case NotificationType.lowStock:
       case NotificationType.systemAlert:
         return Colors.red;
       case NotificationType.general:
@@ -100,8 +96,6 @@ enum NotificationType {
         return Icons.draw;
       case NotificationType.campaignAssigned:
         return Icons.campaign;
-      case NotificationType.lowStock:
-        return Icons.warning;
       case NotificationType.userAdded:
         return Icons.person_add;
       case NotificationType.userUpdated:
@@ -134,8 +128,6 @@ enum NotificationType {
         return NotificationType.signatureRequired;
       case 'campaign_assigned':
         return NotificationType.campaignAssigned;
-      case 'low_stock':
-        return NotificationType.lowStock;
       case 'user_added':
         return NotificationType.userAdded;
       case 'user_updated':
@@ -171,8 +163,6 @@ enum NotificationType {
         return 'signature_required';
       case NotificationType.campaignAssigned:
         return 'campaign_assigned';
-      case NotificationType.lowStock:
-        return 'low_stock';
       case NotificationType.userAdded:
         return 'user_added';
       case NotificationType.userUpdated:

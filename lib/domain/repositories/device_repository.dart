@@ -22,9 +22,9 @@ abstract class DeviceRepository {
   /// Delete device
   Future<Either<Failure, void>> deleteDevice(String id);
 
-  /// Get devices with low stock
-  Future<Either<Failure, List<Device>>> getLowStockDevices();
-
   /// Get devices by status
   Future<Either<Failure, List<Device>>> getDevicesByStatus(String status);
+
+  /// Create multiple devices in batch
+  Future<Either<Failure, List<Device>>> createDevicesBatch(List<Device> devices);
 }

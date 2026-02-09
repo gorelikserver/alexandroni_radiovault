@@ -291,11 +291,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           'icon': Icons.check_circle,
           'color': AppTheme.successColor,
         };
-      case NotificationType.lowStock:
-        return {
-          'icon': Icons.inventory_2,
-          'color': AppTheme.errorColor,
-        };
       case NotificationType.deviceAdded:
       case NotificationType.deviceUpdated:
         return {

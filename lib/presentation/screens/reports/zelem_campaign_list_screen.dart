@@ -173,14 +173,15 @@ class _CampaignCard extends StatelessWidget {
                 children: [
                   _InfoChip(
                     icon: Icons.calendar_today,
-                    label: 'תאריך יעד: ${_formatDate(campaign.endDate ?? campaign.startDate)}',
+                    label:
+                        'תאריך יעד: ${_formatDate(campaign.endDate ?? campaign.startDate)}',
                   ),
                   _InfoChip(
                     icon: Icons.business,
-                    label: 'מחלקות: ${campaign.targetDepartments.length}',
+                    label: 'מחלקות: ${campaign.targetDepartmentIds.length}',
                   ),
                   if (campaign.canCloseIncomplete)
-                    _InfoChip(
+                    const _InfoChip(
                       icon: Icons.warning_amber,
                       label: 'ניתן לסגור חלקית',
                       color: Colors.orange,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/enums/device_status.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/department_provider.dart';
 import '../../providers/device_provider.dart';
 import '../../widgets/device_card.dart';
 import '../../widgets/hebrew_scaffold.dart';
@@ -87,14 +88,32 @@ class _DeviceListScreenState extends ConsumerState<DeviceListScreen>
     final devicesAsync = ref.watch(userDevicesProvider);
     final currentUser = ref.watch(currentUserProvider);
     final canManage = ref.watch(canManageDevicesProvider);
+    final departmentsAsync = ref.watch(departmentsProvider);
+
+    String? departmentName;
+    if (currentUser?.departmentId != null) {
+      departmentName = departmentsAsync.maybeWhen(
+        data: (departments) {
+          for (final department in departments) {
+            if (department.id == currentUser!.departmentId) {
+              return department.name;
+            }
+          }
+          return null;
+        },
+        orElse: () => null,
+      );
+    }
 
     // Determine title based on role
     String title = AppStrings.devices;
     if (currentUser != null) {
       if (currentUser.role.canViewAllDepartments) {
         title = 'כל המלאי'; // All Inventory
-      } else if (currentUser.department != null) {
-        title = 'מלאי מחלקתי - ${currentUser.department}'; // Department Inventory - [Department]
+      } else if (currentUser.departmentId != null) {
+        title = departmentName != null
+            ? 'מלאי מחלקתי - $departmentName'
+            : 'מלאי מחלקתי';
       }
     }
 

@@ -13,21 +13,24 @@ final zelemDataSourceProvider = Provider<ZelemRemoteDataSource>((ref) {
 });
 
 /// All campaigns provider
-final campaignsProvider = FutureProvider.autoDispose<List<ZelemCampaign>>((ref) async {
+final campaignsProvider =
+    FutureProvider.autoDispose<List<ZelemCampaign>>((ref) async {
   final dataSource = ref.watch(zelemDataSourceProvider);
   return await dataSource.getCampaigns();
 });
 
 /// User campaigns provider (for specific department)
-final userCampaignsProvider = FutureProvider.autoDispose.family<List<ZelemCampaign>, String>(
-  (ref, department) async {
+final userCampaignsProvider =
+    FutureProvider.autoDispose.family<List<ZelemCampaign>, String>(
+  (ref, departmentId) async {
     final dataSource = ref.watch(zelemDataSourceProvider);
-    return await dataSource.getUserCampaigns(department);
+    return await dataSource.getUserCampaigns(departmentId);
   },
 );
 
 /// Campaign by ID provider
-final campaignByIdProvider = FutureProvider.autoDispose.family<ZelemCampaign, String>(
+final campaignByIdProvider =
+    FutureProvider.autoDispose.family<ZelemCampaign, String>(
   (ref, id) async {
     final dataSource = ref.watch(zelemDataSourceProvider);
     return await dataSource.getCampaignById(id);
@@ -35,7 +38,8 @@ final campaignByIdProvider = FutureProvider.autoDispose.family<ZelemCampaign, St
 );
 
 /// Campaign statistics provider
-final campaignStatsProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
+final campaignStatsProvider =
+    FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
   (ref, campaignId) async {
     final dataSource = ref.watch(zelemDataSourceProvider);
     return await dataSource.getCampaignStatistics(campaignId);
@@ -43,7 +47,8 @@ final campaignStatsProvider = FutureProvider.autoDispose.family<Map<String, dyna
 );
 
 /// Campaign responses provider
-final campaignResponsesProvider = FutureProvider.autoDispose.family<List<ZelemResponse>, String>(
+final campaignResponsesProvider =
+    FutureProvider.autoDispose.family<List<ZelemResponse>, String>(
   (ref, campaignId) async {
     final dataSource = ref.watch(zelemDataSourceProvider);
     return await dataSource.getCampaignResponses(campaignId);
@@ -51,7 +56,8 @@ final campaignResponsesProvider = FutureProvider.autoDispose.family<List<ZelemRe
 );
 
 /// User response provider
-final userResponseProvider = FutureProvider.autoDispose.family<ZelemResponse?, ({String campaignId, String userId})>(
+final userResponseProvider = FutureProvider.autoDispose
+    .family<ZelemResponse?, ({String campaignId, String userId})>(
   (ref, params) async {
     final dataSource = ref.watch(zelemDataSourceProvider);
     return await dataSource.getUserResponse(params.campaignId, params.userId);
@@ -59,7 +65,8 @@ final userResponseProvider = FutureProvider.autoDispose.family<ZelemResponse?, (
 );
 
 /// Response confirmations provider
-final responseConfirmationsProvider = FutureProvider.autoDispose.family<List<ZelemDeviceConfirmation>, String>(
+final responseConfirmationsProvider =
+    FutureProvider.autoDispose.family<List<ZelemDeviceConfirmation>, String>(
   (ref, responseId) async {
     final dataSource = ref.watch(zelemDataSourceProvider);
     return await dataSource.getResponseConfirmations(responseId);
@@ -136,6 +143,7 @@ class ZelemController extends StateNotifier<AsyncValue<void>> {
 }
 
 /// ZELEM controller provider
-final zelemControllerProvider = StateNotifierProvider<ZelemController, AsyncValue<void>>((ref) {
+final zelemControllerProvider =
+    StateNotifierProvider<ZelemController, AsyncValue<void>>((ref) {
   return ZelemController(ref.read(zelemDataSourceProvider), ref);
 });

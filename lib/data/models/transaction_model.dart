@@ -12,7 +12,7 @@ class TransactionModel extends Transaction {
     super.fromUserId,
     required super.toUserId,
     required super.quantity,
-    super.department,
+    super.departmentId,
     required super.status,
     super.formData,
     super.rejectionReason,
@@ -32,12 +32,13 @@ class TransactionModel extends Transaction {
     return TransactionModel(
       id: json['id'] as String,
       transactionNumber: json['transaction_number'] as String,
-      transactionType: TransactionType.fromString(json['transaction_type'] as String),
+      transactionType:
+          TransactionType.fromString(json['transaction_type'] as String),
       deviceId: json['device_id'] as String,
       fromUserId: json['from_user_id'] as String?,
       toUserId: json['to_user_id'] as String,
       quantity: json['quantity'] as int,
-      department: json['department'] as String?,
+      departmentId: json['department_id'] as String?,
       status: TransactionStatus.fromString(json['status'] as String),
       formData: json['form_data'] as Map<String, dynamic>?,
       rejectionReason: json['rejection_reason'] as String?,
@@ -68,7 +69,7 @@ class TransactionModel extends Transaction {
       'from_user_id': fromUserId,
       'to_user_id': toUserId,
       'quantity': quantity,
-      'department': department,
+      'department_id': departmentId,
       'status': status.toJson(),
       'form_data': formData,
       'rejection_reason': rejectionReason,
@@ -77,7 +78,7 @@ class TransactionModel extends Transaction {
       'receiver_signature_id': receiverSignatureId,
       'pdf_url': pdfUrl,
     };
-    
+
     // Only include these fields when not creating (database generates them)
     if (!forCreate) {
       json['id'] = id;
@@ -87,7 +88,7 @@ class TransactionModel extends Transaction {
       json['photo_attached_at'] = photoAttachedAt?.toIso8601String();
       json['completed_at'] = completedAt?.toIso8601String();
     }
-    
+
     return json;
   }
 
@@ -101,7 +102,7 @@ class TransactionModel extends Transaction {
       fromUserId: transaction.fromUserId,
       toUserId: transaction.toUserId,
       quantity: transaction.quantity,
-      department: transaction.department,
+      departmentId: transaction.departmentId,
       status: transaction.status,
       formData: transaction.formData,
       rejectionReason: transaction.rejectionReason,

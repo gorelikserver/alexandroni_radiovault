@@ -147,7 +147,7 @@ class _DepartmentReportScreenState
                 const SizedBox(height: 12),
                 // Department filter
                 DropdownButtonFormField<String>(
-                  value: _selectedDepartment,
+                  initialValue: _selectedDepartment,
                   decoration: InputDecoration(
                     labelText: 'מחלקה',
                     border: OutlineInputBorder(
@@ -185,16 +185,12 @@ class _DepartmentReportScreenState
           Expanded(
             child: devicesAsync.when(
               data: (devices) {
-                // Filter devices
+                // Note: Since Device entity doesn't have department field,
+                // department filtering would require checking device_allocations table
+                // For now, show all devices regardless of department selection
                 var filteredDevices = devices;
-                if (_selectedDepartment != null) {
-                  filteredDevices = devices
-                      .where((d) => d.department == _selectedDepartment)
-                      .toList();
-                }
 
-                // Group devices - since Device doesn't have department, show all as single list
-                // Department filtering happens through allocations
+                // Group devices by status
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
@@ -220,7 +216,8 @@ class _DepartmentReportScreenState
   }
 
   Widget _buildSystemSummaryCard(List<Device> devices) {
-    final totalQuantity = devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
+    final totalQuantity =
+        devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
     final totalAllocated =
         devices.fold<int>(0, (sum, d) => sum + d.allocatedQuantity);
     final totalAvailable = totalQuantity - totalAllocated;
@@ -303,9 +300,9 @@ class _DepartmentReportScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
+            const Text(
               'כל המכשירים',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
@@ -401,7 +398,8 @@ class _DepartmentReportScreenState
   }
 
   Widget _buildDepartmentSection(String department, List<Device> devices) {
-    final totalQuantity = devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
+    final totalQuantity =
+        devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
     final totalAllocated =
         devices.fold<int>(0, (sum, d) => sum + d.allocatedQuantity);
     final totalAvailable = totalQuantity - totalAllocated;
@@ -443,7 +441,8 @@ class _DepartmentReportScreenState
   }
 
   Widget _buildDepartmentSection(String department, List<Device> devices) {
-    final totalQuantity = devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
+    final totalQuantity =
+        devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
     final totalAllocated =
         devices.fold<int>(0, (sum, d) => sum + d.allocatedQuantity);
     final totalAvailable = totalQuantity - totalAllocated;
@@ -596,17 +595,17 @@ class _DepartmentReportScreenState
 
       var devices = devicesAsync.value!;
       if (_selectedDepartment != null) {
-        devices = devices
-            .where((d) => d.department == _selectedDepartment)
-            .toList();
+        devices =
+            devices.where((d) => d.department == _selectedDepartment).toList();
       }
 
       // Get allocations for the selected department
       final allocationsAsync = _selectedDepartment != null
           ? ref.read(departmentAllocationsProvider(_selectedDepartment))
           : null;
-      final allocations =
-          allocationsAsync?.hasValue == true ? allocationsAsync!.value! : <DeviceAllocation>[];
+      final allocations = allocationsAsync?.hasValue == true
+          ? allocationsAsync!.value!
+          : <DeviceAllocation>[];
 
       final pdfBytes = await _reportExportService.generateInventoryReportPDF(
         devices: devices,
@@ -664,19 +663,19 @@ class _DepartmentReportScreenState
 
       var devices = devicesAsync.value!;
       if (_selectedDepartment != null) {
-        devices = devices
-            .where((d) => d.department == _selectedDepartment)
-            .toList();
+        devices =
+            devices.where((d) => d.department == _selectedDepartment).toList();
       }
 
       // Get allocations for the selected department
       final allocationsAsync = _selectedDepartment != null
           ? ref.read(departmentAllocationsProvider(_selectedDepartment))
           : null;
-      final allocations =
-          allocationsAsync?.hasValue == true ? allocationsAsync!.value! : <DeviceAllocation>[];
+      final allocations = allocationsAsync?.hasValue == true
+          ? allocationsAsync!.value!
+          : <DeviceAllocation>[];
 
-      final csvString = await _reportExportService.generateCombinedReportCSV(
+      final csvString = _reportExportService.generateCombinedReportCSV(
         devices: devices,
         allocations: allocations,
         startDate: _startDate,

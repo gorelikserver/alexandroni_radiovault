@@ -29,11 +29,8 @@ class UserRemoteDataSource {
   /// Get user by ID
   Future<AppUser> getUserById(String id) async {
     try {
-      final response = await _supabase
-          .from('users')
-          .select()
-          .eq('id', id)
-          .single();
+      final response =
+          await _supabase.from('users').select().eq('id', id).single();
 
       return UserModel.fromJson(response);
     } catch (e) {
@@ -60,11 +57,8 @@ class UserRemoteDataSource {
       final profileData = UserModel.fromEntity(user).toJson();
       profileData['id'] = userId; // Use auth user ID
 
-      final response = await _supabase
-          .from('users')
-          .insert(profileData)
-          .select()
-          .single();
+      final response =
+          await _supabase.from('users').insert(profileData).select().single();
 
       return UserModel.fromJson(response);
     } catch (e) {
@@ -130,14 +124,14 @@ class UserRemoteDataSource {
     }
   }
 
-  /// Get users by department
+  /// Get users by department ID
   /// Used to show department members
-  Future<List<AppUser>> getUsersByDepartment(String department) async {
+  Future<List<AppUser>> getUsersByDepartment(String departmentId) async {
     try {
       final response = await _supabase
           .from('users')
           .select()
-          .eq('department', department)
+          .eq('department_id', departmentId)
           .eq('is_active', true)
           .order('full_name', ascending: true);
 

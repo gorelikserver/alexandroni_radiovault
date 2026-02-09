@@ -7,7 +7,7 @@ class ZelemResponse extends Equatable {
   final String userId;
   final String? signatureId;
   final DateTime? completedAt;
-  final String department;
+  final String departmentId; // FK to departments table
   final int totalDiscrepancies;
   final bool hasMajorDiscrepancies;
   final String? notes;
@@ -20,7 +20,7 @@ class ZelemResponse extends Equatable {
     required this.userId,
     this.signatureId,
     this.completedAt,
-    required this.department,
+    required this.departmentId,
     required this.totalDiscrepancies,
     required this.hasMajorDiscrepancies,
     this.notes,
@@ -44,7 +44,7 @@ class ZelemResponse extends Equatable {
         userId,
         signatureId,
         completedAt,
-        department,
+        departmentId,
         totalDiscrepancies,
         hasMajorDiscrepancies,
         notes,
@@ -58,7 +58,7 @@ class ZelemResponse extends Equatable {
     String? userId,
     String? signatureId,
     DateTime? completedAt,
-    String? department,
+    String? departmentId,
     int? totalDiscrepancies,
     bool? hasMajorDiscrepancies,
     String? notes,
@@ -71,7 +71,7 @@ class ZelemResponse extends Equatable {
       userId: userId ?? this.userId,
       signatureId: signatureId ?? this.signatureId,
       completedAt: completedAt ?? this.completedAt,
-      department: department ?? this.department,
+      departmentId: departmentId ?? this.departmentId,
       totalDiscrepancies: totalDiscrepancies ?? this.totalDiscrepancies,
       hasMajorDiscrepancies:
           hasMajorDiscrepancies ?? this.hasMajorDiscrepancies,

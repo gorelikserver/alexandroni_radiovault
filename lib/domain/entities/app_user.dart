@@ -8,7 +8,7 @@ class AppUser extends Equatable {
   final String email;
   final String fullName;
   final UserRole role;
-  final String? department;
+  final String? departmentId; // FK to departments table
   final String? phone;
   final bool isActive;
   final DateTime createdAt;
@@ -19,7 +19,7 @@ class AppUser extends Equatable {
     required this.email,
     required this.fullName,
     required this.role,
-    this.department,
+    this.departmentId,
     this.phone,
     this.isActive = true,
     required this.createdAt,
@@ -47,7 +47,7 @@ class AppUser extends Equatable {
     String? email,
     String? fullName,
     UserRole? role,
-    String? department,
+    String? departmentId,
     String? phone,
     bool? isActive,
     DateTime? createdAt,
@@ -58,7 +58,7 @@ class AppUser extends Equatable {
       email: email ?? this.email,
       fullName: fullName ?? this.fullName,
       role: role ?? this.role,
-      department: department ?? this.department,
+      departmentId: departmentId ?? this.departmentId,
       phone: phone ?? this.phone,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
@@ -72,7 +72,7 @@ class AppUser extends Equatable {
         email,
         fullName,
         role,
-        department,
+        departmentId,
         phone,
         isActive,
         createdAt,

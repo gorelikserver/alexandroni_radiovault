@@ -71,6 +71,24 @@ class DeviceRemoteDataSource {
     }
   }
 
+  /// Create multiple devices in batch
+  Future<List<DeviceModel>> createDevicesBatch(
+      List<DeviceModel> devices) async {
+    try {
+      final jsonList = devices.map((d) => d.toJson(forCreate: true)).toList();
+
+      final response =
+          await _supabase.from('devices').insert(jsonList).select();
+
+      return (response as List)
+          .map((json) => DeviceModel.fromJson(json))
+          .toList();
+    } catch (e) {
+      print('Error creating devices batch: $e');
+      throw Exception('Failed to create devices: $e');
+    }
+  }
+
   /// Update device
   Future<DeviceModel> updateDevice(DeviceModel device) async {
     try {
@@ -96,23 +114,6 @@ class DeviceRemoteDataSource {
     }
   }
 
-  /// Get devices with low stock
-  Future<List<DeviceModel>> getLowStockDevices() async {
-    try {
-      final response = await _supabase
-          .from('devices')
-          .select()
-          .lte('available_quantity', 'min_stock_level')
-          .eq('status', DeviceStatus.available.name);
-
-      return (response as List)
-          .map((json) => DeviceModel.fromJson(json))
-          .toList();
-    } catch (e) {
-      throw Exception('Failed to fetch low stock devices: $e');
-    }
-  }
-
   /// Get devices by status
   Future<List<DeviceModel>> getDevicesByStatus(String status) async {
     try {
@@ -130,28 +131,58 @@ class DeviceRemoteDataSource {
     }
   }
 
+  /// Get devices with low stock
+  /// @deprecated Minimum stock level tracking has been removed from the system.
+  /// This method returns an empty list for backward compatibility only.
+  Future<List<DeviceModel>> getLowStockDevices() async {
+    // Deprecated: min_stock_level column no longer exists in devices table
+    return [];
+  }
+
   /// Get devices allocated to a specific department
   /// Returns devices that have active allocations in the department
-  Future<List<DeviceModel>> getDevicesByDepartment(String department) async {
+  Future<List<DeviceModel>> getDevicesByDepartment(String departmentId) async {
     try {
       final response = await _supabase
-          .rpc('get_department_devices', params: {'dept_name': department});
+          .from('device_allocations')
+          .select('device_id, quantity, devices(*)')
+          .eq('department_id', departmentId)
+          .eq('status', 'active')
+          .isFilter('returned_at', null);
 
-      if (response == null) return [];
+      final quantities = <String, int>{};
+      final devices = <String, DeviceModel>{};
 
-      // Transform the response to DeviceModel format
-      return (response as List).map((json) {
+      for (final row in response as List) {
+        final deviceId = row['device_id'] as String;
+        final quantity = row['quantity'] as int? ?? 0;
+        final deviceJson = row['devices'] as Map<String, dynamic>?;
+
+        quantities[deviceId] = (quantities[deviceId] ?? 0) + quantity;
+
+        if (deviceJson != null && !devices.containsKey(deviceId)) {
+          devices[deviceId] = DeviceModel.fromJson(deviceJson);
+        }
+      }
+
+      return devices.entries.map((entry) {
+        final device = entry.value;
+        final allocatedQuantity = quantities[entry.key] ?? 0;
+
         return DeviceModel(
-          id: json['device_id'] as String,
-          deviceId: '', // Will be populated from devices table if needed
-          modelType: json['model_type'] as String,
-          totalQuantity: json['total_quantity'] as int,
-          availableQuantity:
-              json['total_quantity'] - json['allocated_quantity'],
-          minStockLevel: 0, // Default values
-          status: DeviceStatus.available,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
+          id: device.id,
+          deviceId: device.deviceId,
+          modelType: device.modelType,
+          description: device.description,
+          manufacturer: device.manufacturer,
+          serialNumber: device.serialNumber,
+          totalQuantity: allocatedQuantity,
+          availableQuantity: allocatedQuantity,
+          status: device.status,
+          qrCode: device.qrCode,
+          createdBy: device.createdBy,
+          createdAt: device.createdAt,
+          updatedAt: device.updatedAt,
         );
       }).toList();
     } catch (e) {
