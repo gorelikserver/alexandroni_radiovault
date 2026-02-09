@@ -23,7 +23,7 @@ dependencies:
 
   # Media & Files
   image_picker: ^1.0.4
-  file_picker: ^6.1.1
+  file_picker: ^8.1.6
   cached_network_image: ^3.3.0
   image: ^4.1.0
 
@@ -58,6 +58,9 @@ dependencies:
 
   # Permissions
   permission_handler: ^11.1.0
+  
+  # Image picker without native assets issues
+  image_picker_for_web: ^3.0.0
 
   # Utilities
   uuid: ^4.2.2
@@ -73,15 +76,18 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # Assets
+  assets:
+    - assets/images/
+    - assets/fonts/
+
   # Hebrew fonts
   fonts:
     - family: Heebo
       fonts:
         - asset: assets/fonts/Heebo-Regular.ttf
+          weight: 400
         - asset: assets/fonts/Heebo-Bold.ttf
           weight: 700
         - asset: assets/fonts/Heebo-Light.ttf
           weight: 300
-
-  assets:
-    - assets/images/

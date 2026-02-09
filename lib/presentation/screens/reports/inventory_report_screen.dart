@@ -16,6 +16,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/department_provider.dart';
 import '../../widgets/hebrew_scaffold.dart';
 import '../../widgets/loading_indicator.dart';
+import '../../widgets/error_display.dart';
 
 /// Inventory Report Screen - Shows devices grouped by department
 class InventoryReportScreen extends ConsumerStatefulWidget {

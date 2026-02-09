@@ -16,6 +16,7 @@ class UserRemoteDataSource {
       final response = await _supabase
           .from('users')
           .select()
+          .eq('is_active', true)
           .order('created_at', ascending: false);
 
       return (response as List)
@@ -41,10 +42,16 @@ class UserRemoteDataSource {
   /// Create new user (auth + profile)
   Future<AppUser> createUser(AppUser user, String password) async {
     try {
-      // Create auth user
+      // Create auth user with metadata for auto-trigger
       final authResponse = await _supabase.auth.signUp(
         email: user.email,
         password: password,
+        data: {
+          'full_name': user.fullName,
+          'role': user.role.name,
+          'department_id': user.departmentId,
+          'phone': user.phone,
+        },
       );
 
       if (authResponse.user == null) {
@@ -53,12 +60,21 @@ class UserRemoteDataSource {
 
       final userId = authResponse.user!.id;
 
-      // Create user profile
-      final profileData = UserModel.fromEntity(user).toJson();
-      profileData['id'] = userId; // Use auth user ID
+      // Wait a moment for trigger to complete
+      await Future.delayed(const Duration(milliseconds: 500));
 
-      final response =
-          await _supabase.from('users').insert(profileData).select().single();
+      // Update the auto-created profile with full details
+      final model = UserModel.fromEntity(user);
+      final updateData = model.toJson();
+      updateData.remove('id'); // Don't update ID
+      updateData.remove('created_at'); // Don't update created_at
+
+      final response = await _supabase
+          .from('users')
+          .update(updateData)
+          .eq('id', userId)
+          .select()
+          .single();
 
       return UserModel.fromJson(response);
     } catch (e) {

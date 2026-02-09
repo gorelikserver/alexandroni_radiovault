@@ -231,8 +231,7 @@ class _UserInventoryReportScreenState
                   loading: () => const LoadingIndicator(),
                   error: (error, stack) => ErrorDisplay(
                     message: error.toString(),
-                    onRetry: () =>
-                        ref.read(transactionsProvider.notifier).refresh(),
+                    onRetry: () => ref.invalidate(transactionsProvider),
                   ),
                 );
               },

@@ -41,8 +41,9 @@ class AppTheme {
         surface: cardColor,
       ),
 
-      // Hebrew font
+      // Hebrew font with fallback
       fontFamily: 'Heebo',
+      fontFamilyFallback: const ['Noto Sans Hebrew', 'Arial', 'sans-serif'],
 
       // App Bar Theme
       appBarTheme: const AppBarTheme(
@@ -288,8 +289,9 @@ class AppTheme {
         surface: darkSurfaceColor,
       ),
 
-      // Hebrew font
+      // Hebrew font with fallback
       fontFamily: 'Heebo',
+      fontFamilyFallback: const ['Noto Sans Hebrew', 'Arial', 'sans-serif'],
 
       // App Bar Theme
       appBarTheme: const AppBarTheme(

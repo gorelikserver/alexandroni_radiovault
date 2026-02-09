@@ -8,6 +8,7 @@ import '../../providers/device_provider.dart';
 import '../../widgets/device_card.dart';
 import '../../widgets/hebrew_scaffold.dart';
 import '../../widgets/loading_indicator.dart';
+import '../../widgets/error_display.dart';
 import 'device_detail_screen.dart';
 import 'device_form_screen.dart';
 import 'qr_scanner_screen.dart';

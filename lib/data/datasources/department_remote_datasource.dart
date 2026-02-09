@@ -42,11 +42,12 @@ class DepartmentRemoteDataSource {
   Future<Department> createDepartment(Department department) async {
     try {
       final model = DepartmentModel.fromEntity(department);
-      final response = await _supabase
-          .from('departments')
-          .insert(model.toJson())
-          .select()
-          .single();
+      final json = model.toJson();
+      // Remove id field for insert - let database generate it
+      json.remove('id');
+
+      final response =
+          await _supabase.from('departments').insert(json).select().single();
 
       return DepartmentModel.fromJson(response);
     } catch (e) {

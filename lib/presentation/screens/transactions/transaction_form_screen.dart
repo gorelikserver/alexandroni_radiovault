@@ -26,7 +26,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   final _formKey = GlobalKey<FormState>();
   String? _selectedDeviceId;
   String? _selectedUserId;
-  String? _selectedDepartment;
   final _quantityController = TextEditingController(text: '1');
   final _notesController = TextEditingController();
   bool _isSubmitting = false;
@@ -77,7 +76,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'בחר מכשיר, משתמש ומחלקה ליצירת תנועת העברה. לאחר היצירה, המשתמש יצטרך לחתום ולצרף תמונה.',
+                      'בחר מכשיר ומשתמש מקבל ליצירת תנועת העברה. המחלקה תקבע אוטומטית לפי המשתמש המקבל. לאחר היצירה, המשתמש יצטרך לחתום ולצרף תמונה.',
                       style: TextStyle(fontSize: 14),
                       textDirection: TextDirection.rtl,
                     ),
@@ -188,7 +187,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     return DropdownMenuItem<String>(
                       value: user.id,
                       child: Text(
-                        '${user.fullName} ${user.department != null ? "- ${user.department}" : ""}',
+                        user.fullName,
                         textDirection: TextDirection.rtl,
                       ),
                     );
@@ -200,17 +199,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     return null;
                   },
                   onChanged: (value) {
-                    setState(() {
-                      _selectedUserId = value;
-                      // Auto-fill department from selected user
-                      if (value != null) {
-                        final selectedUser =
-                            filteredUsers.firstWhere((u) => u.id == value);
-                        if (selectedUser.department != null) {
-                          _selectedDepartment = selectedUser.department;
-                        }
-                      }
-                    });
+                    setState(() => _selectedUserId = value);
                   },
                 );
               },
@@ -219,93 +208,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 'שגיאה בטעינת משתמשים: $error',
                 style: const TextStyle(color: Colors.red),
                 textDirection: TextDirection.rtl,
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Department selector
-            Text(
-              'בחר מחלקה *',
-              style: Theme.of(context).textTheme.titleMedium,
-              textDirection: TextDirection.rtl,
-            ),
-            const SizedBox(height: 8),
-            usersAsync.when(
-              data: (users) {
-                // Build list of unique departments from users plus standard options
-                final departmentSet = <String>{
-                  'IT',
-                  'Security',
-                  'Operations',
-                  'Maintenance',
-                };
-
-                // Note: Department selection removed as we now use department_id FK
-                // Users are assigned to departments via departmentId field
-
-                final departments = departmentSet.toList()..sort();
-
-                // Only use selected department if it exists in the list
-                final validDepartment = _selectedDepartment != null &&
-                        departments.contains(_selectedDepartment)
-                    ? _selectedDepartment
-                    : null;
-
-                return DropdownButtonFormField<String>(
-                  initialValue: validDepartment,
-                  decoration: InputDecoration(
-                    hintText: 'בחר מחלקה',
-                    hintTextDirection: TextDirection.rtl,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    prefixIcon: const Icon(Icons.business),
-                  ),
-                  items: departments.map((dept) {
-                    return DropdownMenuItem(
-                      value: dept,
-                      child: Text(dept, textDirection: TextDirection.rtl),
-                    );
-                  }).toList(),
-                  validator: (value) {
-                    if (value == null) {
-                      return AppStrings.fieldRequired;
-                    }
-                    return null;
-                  },
-                  onChanged: (value) {
-                    setState(() => _selectedDepartment = value);
-                  },
-                );
-              },
-              loading: () => const LinearProgressIndicator(),
-              error: (error, stack) => DropdownButtonFormField<String>(
-                initialValue: null,
-                decoration: InputDecoration(
-                  hintText: 'בחר מחלקה',
-                  hintTextDirection: TextDirection.rtl,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  prefixIcon: const Icon(Icons.business),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                      value: 'IT',
-                      child: Text('IT', textDirection: TextDirection.rtl)),
-                  DropdownMenuItem(
-                      value: 'Security',
-                      child: Text('אבטחה', textDirection: TextDirection.rtl)),
-                  DropdownMenuItem(
-                      value: 'Operations',
-                      child: Text('תפעול', textDirection: TextDirection.rtl)),
-                  DropdownMenuItem(
-                      value: 'Maintenance',
-                      child: Text('תחזוקה', textDirection: TextDirection.rtl)),
-                ],
-                onChanged: (value) {
-                  setState(() => _selectedDepartment = value);
-                },
               ),
             ),
             const SizedBox(height: 20),
@@ -371,9 +273,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   Future<void> _submitTransaction() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedDeviceId == null ||
-        _selectedUserId == null ||
-        _selectedDepartment == null) {
+    if (_selectedDeviceId == null || _selectedUserId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -393,6 +293,16 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         throw Exception('משתמש לא מחובר');
       }
 
+      // Get the selected user to retrieve their department
+      final usersAsync = ref.read(usersProvider);
+      final users = usersAsync.value;
+      if (users == null) {
+        throw Exception('לא ניתן לטעון משתמשים');
+      }
+
+      final selectedUser = users.firstWhere((u) => u.id == _selectedUserId);
+      final userDepartmentId = selectedUser.departmentId;
+
       final quantity = int.parse(_quantityController.text);
 
       // Generate transaction number (YYYYMM + random 5 digits)
@@ -404,7 +314,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               .padLeft(5, '0');
       final transactionNumber = '$yearMonth$randomNum';
 
-      // Create transaction entity
+      // Create transaction entity with department from selected user
       final transaction = Transaction(
         id: const Uuid().v4(),
         transactionNumber: transactionNumber,
@@ -413,10 +323,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         fromUserId: currentUser.id,
         toUserId: _selectedUserId!,
         quantity: quantity,
-        departmentId:
-            _selectedDepartment != null && _selectedDepartment!.isNotEmpty
-                ? _selectedDepartment
-                : null,
+        departmentId: userDepartmentId,
         status: TransactionStatus.draft,
         formData: {
           'notes': _notesController.text,

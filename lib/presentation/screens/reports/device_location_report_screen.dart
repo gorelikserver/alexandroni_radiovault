@@ -97,7 +97,7 @@ class DeviceLocationReportScreen extends ConsumerWidget {
     for (final allocation in allocations) {
       final departmentId = allocation.departmentId;
       final device = devicesById[allocation.deviceId];
-      if (departmentId.isEmpty || device == null) {
+      if (departmentId == null || departmentId.isEmpty || device == null) {
         continue;
       }
 

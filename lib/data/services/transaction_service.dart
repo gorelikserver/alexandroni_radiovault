@@ -20,31 +20,32 @@ class TransactionService {
     this._pdfService,
   );
 
-  /// Submit a signature for a transaction
-  /// This handles:
-  /// 1. Uploading signature to storage
-  /// 2. Creating signature record in database
-  /// 3. Linking signature to transaction
-  /// 4. Triggering PDF generation if both signatures present
+  /// Submit a signature for a transaction (atomic)
+  /// If any step fails, all changes are rolled back and the transaction
+  /// remains in its original state.
   Future<Transaction> submitSignature({
     required Transaction transaction,
     required Uint8List signatureBytes,
     required String userId,
     required bool isIssuer,
   }) async {
+    final String originalStatus = transaction.status.toJson();
+    String? uploadedSignatureUrl;
+    String? createdSignatureId;
+
     try {
       print(
           '📝 Submitting signature for transaction ${transaction.transactionNumber}');
       print('   User: $userId, Is Issuer: $isIssuer');
 
       // 1. Upload signature to storage
-      final signatureUrl = await _storageService.uploadSignature(
+      uploadedSignatureUrl = await _storageService.uploadSignature(
         signatureBytes: signatureBytes,
         userId: userId,
         transactionId: transaction.id,
       );
 
-      print('✅ Signature uploaded: $signatureUrl');
+      print('✅ Signature uploaded: $uploadedSignatureUrl');
 
       // 2. Create signature record in database
       final signatureType = isIssuer ? 'storekeeper' : 'recipient';
@@ -54,47 +55,38 @@ class TransactionService {
           .insert({
             'transaction_id': transaction.id,
             'user_id': userId,
-            'signature_url': signatureUrl,
+            'signature_url': uploadedSignatureUrl,
             'signature_type': signatureType,
           })
           .select()
           .single();
 
-      final signatureId = signatureRecord['id'] as String;
-      print('✅ Signature record created: $signatureId');
+      createdSignatureId = signatureRecord['id'] as String;
+      print('✅ Signature record created: $createdSignatureId');
 
       // 3. Update transaction with signature ID
-      // Determine new status based on who's signing and what signatures exist
       String newStatus;
       if (isIssuer) {
-        // Issuer signing - always goes to pending_receiver
         newStatus = 'pending_receiver';
       } else {
-        // Receiver signing - check if issuer already signed
         if (transaction.issuerSignatureId != null) {
-          // Both signatures will be present
           newStatus = 'signatures_complete';
         } else {
-          // Receiver signed first, waiting for issuer
           newStatus = 'pending_signatures';
         }
       }
 
       print(
-          '📊 Status update: current="${transaction.status}", new="$newStatus"');
-      print(
-          '   Issuer signature exists: ${transaction.issuerSignatureId != null}');
+          '📊 Status update: current="$originalStatus", new="$newStatus"');
 
       final updateData = <String, dynamic>{
         if (isIssuer)
-          'issuer_signature_id': signatureId
+          'issuer_signature_id': createdSignatureId
         else
-          'receiver_signature_id': signatureId,
+          'receiver_signature_id': createdSignatureId,
         'user_signed_at': DateTime.now().toIso8601String(),
         'status': newStatus,
       };
-
-      print('🔧 Update data: $updateData');
 
       final updatedTransactionData = await _supabase
           .from('transactions')
@@ -123,21 +115,23 @@ class TransactionService {
       }
 
       return updatedTransaction;
-    } on PostgrestException catch (e) {
-      print('❌ Database error submitting signature: ${e.message}');
-      throw ServerFailure('Failed to submit signature: ${e.message}');
     } catch (e) {
-      print('❌ Unexpected error submitting signature: $e');
+      print('❌ Error submitting signature, rolling back: $e');
+      await _rollbackSignatureSubmission(
+        transactionId: transaction.id,
+        originalStatus: originalStatus,
+        signatureId: createdSignatureId,
+        signatureUrl: uploadedSignatureUrl,
+        isIssuer: isIssuer,
+      );
+      if (e is ServerFailure) rethrow;
       throw ServerFailure('Failed to submit signature: $e');
     }
   }
 
-  /// Submit a signature with device photo for a transaction
-  /// This handles:
-  /// 1. Uploading signature and photo to storage
-  /// 2. Creating signature record and attachment record in database
-  /// 3. Linking signature to transaction
-  /// 4. Triggering PDF generation if both signatures present
+  /// Submit a signature with device photo for a transaction (atomic)
+  /// If any step fails, all changes are rolled back and the transaction
+  /// remains in its original state.
   Future<Transaction> submitSignatureWithPhoto({
     required Transaction transaction,
     required Uint8List signatureBytes,
@@ -145,28 +139,34 @@ class TransactionService {
     required String userId,
     required bool isIssuer,
   }) async {
+    final String originalStatus = transaction.status.toJson();
+    String? uploadedSignatureUrl;
+    String? uploadedPhotoUrl;
+    String? createdSignatureId;
+    String? createdAttachmentId;
+
     try {
       print(
           '📝 Submitting signature and photo for transaction ${transaction.transactionNumber}');
       print('   User: $userId, Is Issuer: $isIssuer');
 
       // 1. Upload signature to storage
-      final signatureUrl = await _storageService.uploadSignature(
+      uploadedSignatureUrl = await _storageService.uploadSignature(
         signatureBytes: signatureBytes,
         userId: userId,
         transactionId: transaction.id,
       );
 
-      print('✅ Signature uploaded: $signatureUrl');
+      print('✅ Signature uploaded: $uploadedSignatureUrl');
 
       // 2. Upload device photo to storage
-      final photoUrl = await _storageService.uploadDevicePhoto(
+      uploadedPhotoUrl = await _storageService.uploadDevicePhoto(
         photoBytes: photoBytes,
         deviceId: transaction.deviceId,
         transactionId: transaction.id,
       );
 
-      print('✅ Device photo uploaded: $photoUrl');
+      print('✅ Device photo uploaded: $uploadedPhotoUrl');
 
       // 3. Create signature record in database
       final signatureType = isIssuer ? 'storekeeper' : 'recipient';
@@ -176,62 +176,54 @@ class TransactionService {
           .insert({
             'transaction_id': transaction.id,
             'user_id': userId,
-            'signature_url': signatureUrl,
+            'signature_url': uploadedSignatureUrl,
             'signature_type': signatureType,
           })
           .select()
           .single();
 
-      final signatureId = signatureRecord['id'] as String;
-      print('✅ Signature record created: $signatureId');
+      createdSignatureId = signatureRecord['id'] as String;
+      print('✅ Signature record created: $createdSignatureId');
 
       // 4. Create attachment record for device photo
-      await _supabase.from('attachments').insert({
+      final attachmentRecord = await _supabase.from('attachments').insert({
         'entity_type': 'transaction',
         'entity_id': transaction.id,
         'file_name':
             'device_photo_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        'file_url': photoUrl,
+        'file_url': uploadedPhotoUrl,
         'file_type': 'image/jpeg',
         'file_size': photoBytes.length,
         'attachment_category': 'device_photo',
         'uploaded_by': userId,
-      });
+      }).select().single();
 
+      createdAttachmentId = attachmentRecord['id'] as String;
       print('✅ Device photo attachment record created');
 
-      // 5. Update transaction with signature ID
-      // Determine new status based on who's signing and what signatures exist
+      // 5. Update transaction with signature ID (this is the critical step)
       String newStatus;
       if (isIssuer) {
-        // Issuer signing - always goes to pending_receiver
         newStatus = 'pending_receiver';
       } else {
-        // Receiver signing - check if issuer already signed
         if (transaction.issuerSignatureId != null) {
-          // Both signatures will be present
           newStatus = 'signatures_complete';
         } else {
-          // Receiver signed first, waiting for issuer
           newStatus = 'pending_signatures';
         }
       }
 
       print(
-          '📊 Status update: current="${transaction.status}", new="$newStatus"');
-      print(
-          '   Issuer signature exists: ${transaction.issuerSignatureId != null}');
+          '📊 Status update: current="$originalStatus", new="$newStatus"');
 
       final updateData = <String, dynamic>{
         if (isIssuer)
-          'issuer_signature_id': signatureId
+          'issuer_signature_id': createdSignatureId
         else
-          'receiver_signature_id': signatureId,
+          'receiver_signature_id': createdSignatureId,
         'user_signed_at': DateTime.now().toIso8601String(),
         'status': newStatus,
       };
-
-      print('🔧 Update data: $updateData');
 
       final updatedTransactionData = await _supabase
           .from('transactions')
@@ -260,54 +252,163 @@ class TransactionService {
       }
 
       return updatedTransaction;
-    } on PostgrestException catch (e) {
-      print('❌ Database error submitting signature: ${e.message}');
-      throw ServerFailure('Failed to submit signature: ${e.message}');
     } catch (e) {
-      print('❌ Unexpected error submitting signature: $e');
+      print('❌ Error submitting signature with photo, rolling back: $e');
+      await _rollbackSignatureWithPhotoSubmission(
+        transactionId: transaction.id,
+        originalStatus: originalStatus,
+        signatureId: createdSignatureId,
+        signatureUrl: uploadedSignatureUrl,
+        attachmentId: createdAttachmentId,
+        photoUrl: uploadedPhotoUrl,
+        isIssuer: isIssuer,
+      );
+      if (e is ServerFailure) rethrow;
       throw ServerFailure('Failed to submit signature: $e');
     }
   }
 
-  /// Generate PDF for a transaction
-  /// Called automatically after both signatures are submitted
+  /// Rollback a failed signature submission
+  Future<void> _rollbackSignatureSubmission({
+    required String transactionId,
+    required String originalStatus,
+    String? signatureId,
+    String? signatureUrl,
+    required bool isIssuer,
+  }) async {
+    print('🔄 Rolling back signature submission...');
+    try {
+      // 1. Restore transaction to original status and clear signature ref
+      final rollbackData = <String, dynamic>{
+        'status': originalStatus,
+      };
+      if (isIssuer) {
+        rollbackData['issuer_signature_id'] = null;
+      } else {
+        rollbackData['receiver_signature_id'] = null;
+      }
+      await _supabase
+          .from('transactions')
+          .update(rollbackData)
+          .eq('id', transactionId);
+
+      // 2. Delete signature record if created
+      if (signatureId != null) {
+        await _supabase.from('signatures').delete().eq('id', signatureId);
+      }
+
+      // 3. Delete uploaded signature file if uploaded
+      if (signatureUrl != null) {
+        try {
+          await _storageService.deleteFile(
+              bucket: 'signatures', filePath: signatureUrl);
+        } catch (_) {}
+      }
+
+      print('✅ Rollback complete - transaction remains in "$originalStatus"');
+    } catch (rollbackError) {
+      print('⚠️ Rollback partially failed: $rollbackError');
+    }
+  }
+
+  /// Rollback a failed signature+photo submission
+  Future<void> _rollbackSignatureWithPhotoSubmission({
+    required String transactionId,
+    required String originalStatus,
+    String? signatureId,
+    String? signatureUrl,
+    String? attachmentId,
+    String? photoUrl,
+    required bool isIssuer,
+  }) async {
+    print('🔄 Rolling back signature+photo submission...');
+    try {
+      // 1. Restore transaction to original status and clear signature ref
+      final rollbackData = <String, dynamic>{
+        'status': originalStatus,
+      };
+      if (isIssuer) {
+        rollbackData['issuer_signature_id'] = null;
+      } else {
+        rollbackData['receiver_signature_id'] = null;
+      }
+      await _supabase
+          .from('transactions')
+          .update(rollbackData)
+          .eq('id', transactionId);
+
+      // 2. Delete signature record if created
+      if (signatureId != null) {
+        await _supabase.from('signatures').delete().eq('id', signatureId);
+      }
+
+      // 3. Delete attachment record if created
+      if (attachmentId != null) {
+        await _supabase.from('attachments').delete().eq('id', attachmentId);
+      }
+
+      // 4. Delete uploaded files
+      if (signatureUrl != null) {
+        try {
+          await _storageService.deleteFile(
+              bucket: 'signatures', filePath: signatureUrl);
+        } catch (_) {}
+      }
+      if (photoUrl != null) {
+        try {
+          await _storageService.deleteFile(
+              bucket: 'device-photos', filePath: photoUrl);
+        } catch (_) {}
+      }
+
+      print('✅ Rollback complete - transaction remains in "$originalStatus"');
+    } catch (rollbackError) {
+      print('⚠️ Rollback partially failed: $rollbackError');
+    }
+  }
+
+  /// Generate PDF for a transaction (atomic)
+  /// Called automatically after both signatures are submitted.
+  /// If any step fails, all resources created by this method are cleaned up
+  /// and the error is re-thrown so the caller can roll back the signature step.
   Future<Transaction> _generateTransactionPDF(Transaction transaction) async {
+    String? uploadedPdfUrl;
+    String? createdAttachmentId;
+    bool deviceTransferDone = false;
+    bool transactionMarkedCompleted = false;
+    String? receiverDepartmentId;
+
     try {
       print(
           '📄 Generating PDF for transaction ${transaction.transactionNumber}');
 
-      // 1. Fetch all required data
+      // 1. Fetch all required data (read-only, no cleanup needed)
       print('   Fetching transaction data...');
 
-      // Get device info
       final deviceData = await _supabase
           .from('devices')
           .select()
           .eq('id', transaction.deviceId)
           .single();
 
-      // Get issuer info
       final issuerData = await _supabase
           .from('users')
           .select()
           .eq('id', transaction.fromUserId!)
           .single();
 
-      // Get receiver info
       final receiverData = await _supabase
           .from('users')
           .select()
           .eq('id', transaction.toUserId)
           .single();
 
-      // Get issuer signature
       final issuerSigData = await _supabase
           .from('signatures')
           .select()
           .eq('id', transaction.issuerSignatureId!)
           .single();
 
-      // Get receiver signature
       final receiverSigData = await _supabase
           .from('signatures')
           .select()
@@ -316,7 +417,7 @@ class TransactionService {
 
       print('   ✅ All data fetched');
 
-      // 2. Download signature images
+      // 2. Download signature images (read-only)
       print('   Downloading signature images...');
 
       final issuerSigBytes = await _storageService.downloadFile(
@@ -331,7 +432,7 @@ class TransactionService {
 
       print('   ✅ Signatures downloaded');
 
-      // 3. Get device photos if any
+      // 3. Get device photos if any (read-only)
       print('   Fetching device photos...');
       List<Uint8List>? devicePhotos;
 
@@ -359,10 +460,11 @@ class TransactionService {
 
       print('   ✅ Photos fetched (${devicePhotos?.length ?? 0} photos)');
 
-      // 4. Parse entities (simplified - in real app use proper entity parsing)
+      // 4. Parse entities
       final device = _parseDevice(deviceData);
       final issuer = _parseUser(issuerData);
       final receiver = _parseUser(receiverData);
+      receiverDepartmentId = receiver.departmentId;
 
       // 4.5. Fetch department names if department IDs exist
       String? issuerDepartmentName;
@@ -394,7 +496,7 @@ class TransactionService {
         }
       }
 
-      // 5. Generate PDF
+      // 5. Generate PDF (in-memory, no cleanup needed)
       print('   Generating PDF document...');
 
       final pdfBytes = await _pdfService.generateTransactionPDF(
@@ -411,23 +513,46 @@ class TransactionService {
 
       print('   ✅ PDF generated (${pdfBytes.length} bytes)');
 
+      // === Begin mutations (tracked for rollback) ===
+
       // 6. Upload PDF to storage
       print('   Uploading PDF...');
 
-      final pdfUrl = await _storageService.uploadPDF(
+      uploadedPdfUrl = await _storageService.uploadPDF(
         pdfBytes: pdfBytes,
         transactionNumber: transaction.transactionNumber,
       );
 
-      print('   ✅ PDF uploaded: $pdfUrl');
+      print('   ✅ PDF uploaded: $uploadedPdfUrl');
 
-      // 7. Update transaction with PDF URL and mark as completed
+      // 7. Create attachment record for PDF
+      final attachmentRecord = await _supabase.from('attachments').insert({
+        'entity_type': 'transaction',
+        'entity_id': transaction.id,
+        'file_name': 'transaction_${transaction.transactionNumber}.pdf',
+        'file_url': uploadedPdfUrl,
+        'file_type': 'application/pdf',
+        'file_size': pdfBytes.length,
+        'attachment_category': 'document',
+        'uploaded_by': transaction.fromUserId,
+      }).select().single();
+
+      createdAttachmentId = attachmentRecord['id'] as String;
+      print('   ✅ PDF attachment record created');
+
+      // 8. Execute device transfer (update inventory and create allocations)
+      print('   Executing device transfer...');
+      await _executeDeviceTransfer(transaction, receiverDepartmentId);
+      deviceTransferDone = true;
+      print('   ✅ Device transfer completed');
+
+      // 9. Mark transaction as completed (logical commit point — last critical mutation)
       print('   Updating transaction status...');
 
       final updatedData = await _supabase
           .from('transactions')
           .update({
-            'pdf_url': pdfUrl,
+            'pdf_url': uploadedPdfUrl,
             'status': 'completed',
             'completed_at': DateTime.now().toIso8601String(),
           })
@@ -435,51 +560,99 @@ class TransactionService {
           .select()
           .single();
 
+      transactionMarkedCompleted = true;
       print('   ✅ Transaction marked as completed');
 
-      // 8. Execute device transfer (update inventory and create allocations)
-      print('   Executing device transfer...');
-      await _executeDeviceTransfer(transaction, receiver.departmentId);
-      print('   ✅ Device transfer completed');
-
-      // 9. Create attachment record for PDF
-      await _supabase.from('attachments').insert({
-        'entity_type': 'transaction',
-        'entity_id': transaction.id,
-        'file_name': 'transaction_${transaction.transactionNumber}.pdf',
-        'file_url': pdfUrl,
-        'file_type': 'application/pdf',
-        'file_size': pdfBytes.length,
-        'attachment_category': 'document',
-        'uploaded_by': transaction.fromUserId,
-      });
-
-      // 10. Send notifications to both parties
+      // 10. Send notifications (non-critical, failure is acceptable)
       print('   Sending notifications...');
-
-      await _createNotifications(transaction, pdfUrl);
+      await _createNotifications(transaction, uploadedPdfUrl);
 
       print('🎉 PDF generation complete!');
 
-      // Return updated transaction
       return transaction.copyWith(
-        pdfUrl: pdfUrl,
+        pdfUrl: uploadedPdfUrl,
         completedAt: DateTime.parse(updatedData['completed_at'] as String),
       );
     } catch (e) {
-      print('❌ Error generating PDF: $e');
-
-      // Update transaction status to indicate PDF generation failed
-      await _supabase.from('transactions').update({
-        'status':
-            'signatures_complete', // Keep signatures but mark PDF as failed
-        'form_data': {
-          ...?transaction.formData,
-          'pdf_error': e.toString(),
-        },
-      }).eq('id', transaction.id);
-
+      print('❌ Error generating PDF, rolling back: $e');
+      await _rollbackPDFGeneration(
+        transaction: transaction,
+        pdfUrl: uploadedPdfUrl,
+        attachmentId: createdAttachmentId,
+        deviceTransferDone: deviceTransferDone,
+        transactionMarkedCompleted: transactionMarkedCompleted,
+        receiverDepartmentId: receiverDepartmentId,
+      );
+      if (e is ServerFailure) rethrow;
       throw ServerFailure('PDF generation failed: $e');
+    }
+  }
+
+  /// Rollback resources created by _generateTransactionPDF
+  Future<void> _rollbackPDFGeneration({
+    required Transaction transaction,
+    String? pdfUrl,
+    String? attachmentId,
+    required bool deviceTransferDone,
+    required bool transactionMarkedCompleted,
+    String? receiverDepartmentId,
+  }) async {
+    print('🔄 Rolling back PDF generation...');
+    try {
+      // 1. Revert transaction status if it was marked completed
+      if (transactionMarkedCompleted) {
+        await _supabase.from('transactions').update({
+          'pdf_url': null,
+          'status': 'signatures_complete',
+          'completed_at': null,
+        }).eq('id', transaction.id);
+      }
+
+      // 2. Reverse device transfer if it was executed
+      if (deviceTransferDone) {
+        try {
+          // Restore available quantity
+          final deviceData = await _supabase
+              .from('devices')
+              .select('available_quantity')
+              .eq('id', transaction.deviceId)
+              .single();
+          final currentAvailable = deviceData['available_quantity'] as int;
+          await _supabase.from('devices').update({
+            'available_quantity': currentAvailable + transaction.quantity,
+            'updated_at': DateTime.now().toIso8601String(),
+          }).eq('id', transaction.deviceId);
+
+          // Delete the allocation record created by the transfer
+          await _supabase
+              .from('device_allocations')
+              .delete()
+              .eq('device_id', transaction.deviceId)
+              .eq('user_id', transaction.toUserId)
+              .eq('status', 'active');
+        } catch (e) {
+          print('   ⚠️ Failed to reverse device transfer: $e');
+        }
+      }
+
+      // 3. Delete attachment record if created
+      if (attachmentId != null) {
+        try {
+          await _supabase.from('attachments').delete().eq('id', attachmentId);
+        } catch (_) {}
+      }
+
+      // 4. Delete uploaded PDF if uploaded
+      if (pdfUrl != null) {
+        try {
+          await _storageService.deleteFile(
+              bucket: 'documents', filePath: pdfUrl);
+        } catch (_) {}
+      }
+
+      print('✅ PDF generation rollback complete');
+    } catch (rollbackError) {
+      print('⚠️ PDF generation rollback partially failed: $rollbackError');
     }
   }
 

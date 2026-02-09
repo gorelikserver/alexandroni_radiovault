@@ -155,8 +155,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                   final departmentNames = _buildDepartmentNameMap(
                     departmentsAsync,
                   );
-                  final filteredUsers =
-                      _filterUsers(users, departmentNames);
+                  final filteredUsers = _filterUsers(users, departmentNames);
 
                   if (filteredUsers.isEmpty) {
                     return SliverFillRemaining(
@@ -230,9 +229,8 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
     int index,
     Map<String, String> departmentNames,
   ) {
-    final departmentName = user.departmentId != null
-        ? departmentNames[user.departmentId!]
-        : null;
+    final departmentName =
+        user.departmentId != null ? departmentNames[user.departmentId!] : null;
     return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: 300 + (index * 50)),
       tween: Tween(begin: 0.0, end: 1.0),

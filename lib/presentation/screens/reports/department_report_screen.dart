@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:html' as html show Blob, Url, AnchorElement;
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/entities/department.dart';
+import '../../providers/department_provider.dart';
 import '../../../data/services/report_export_service.dart';
 import '../../../domain/entities/device_allocation.dart';
 import '../../../domain/entities/device.dart';
@@ -146,36 +147,45 @@ class _DepartmentReportScreenState
                 ),
                 const SizedBox(height: 12),
                 // Department filter
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedDepartment,
-                  decoration: InputDecoration(
-                    labelText: 'מחלקה',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                  items: [
-                    const DropdownMenuItem(
-                      value: null,
-                      child: Text(
-                        'כל המחלקות',
-                        textDirection: TextDirection.rtl,
-                      ),
-                    ),
-                    ...AppConstants.departments.map((dept) {
-                      return DropdownMenuItem(
-                        value: dept,
-                        child: Text(
-                          dept,
-                          textDirection: TextDirection.rtl,
+                Consumer(
+                  builder: (context, ref, child) {
+                    final departmentsAsync = ref.watch(departmentsProvider);
+                    return departmentsAsync.when(
+                      data: (departments) => DropdownButtonFormField<String>(
+                        value: _selectedDepartment,
+                        decoration: InputDecoration(
+                          labelText: 'מחלקה',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          filled: true,
+                          fillColor: Colors.white,
                         ),
-                      );
-                    }),
-                  ],
-                  onChanged: (value) {
-                    setState(() => _selectedDepartment = value);
+                        items: [
+                          const DropdownMenuItem(
+                            value: null,
+                            child: Text(
+                              'כל המחלקות',
+                              textDirection: TextDirection.rtl,
+                            ),
+                          ),
+                          ...departments.map((dept) {
+                            return DropdownMenuItem(
+                              value: dept.id,
+                              child: Text(
+                                dept.name,
+                                textDirection: TextDirection.rtl,
+                              ),
+                            );
+                          }),
+                        ],
+                        onChanged: (value) {
+                          setState(() => _selectedDepartment = value);
+                        },
+                      ),
+                      loading: () => const CircularProgressIndicator(),
+                      error: (_, __) => const Text('שגיאה בטעינת מחלקות'),
+                    );
                   },
                 ),
               ],
@@ -403,49 +413,6 @@ class _DepartmentReportScreenState
     final totalAllocated =
         devices.fold<int>(0, (sum, d) => sum + d.allocatedQuantity);
     final totalAvailable = totalQuantity - totalAllocated;
-    return Container(
-      width: 110,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 32, color: color),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11),
-            textDirection: TextDirection.rtl,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDepartmentSection(String department, List<Device> devices) {
-    final totalQuantity =
-        devices.fold<int>(0, (sum, d) => sum + d.totalQuantity);
-    final totalAllocated =
-        devices.fold<int>(0, (sum, d) => sum + d.allocatedQuantity);
-    final totalAvailable = totalQuantity - totalAllocated;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -593,15 +560,15 @@ class _DepartmentReportScreenState
       final devicesAsync = ref.read(devicesProvider);
       if (!devicesAsync.hasValue) return;
 
-      var devices = devicesAsync.value!;
-      if (_selectedDepartment != null) {
-        devices =
-            devices.where((d) => d.department == _selectedDepartment).toList();
-      }
+      final devices = devicesAsync.value!;
 
       // Get allocations for the selected department
       final allocationsAsync = _selectedDepartment != null
-          ? ref.read(departmentAllocationsProvider(_selectedDepartment))
+          ? ref.read(departmentAllocationsProvider((
+              departmentId: _selectedDepartment!,
+              startDate: _startDate,
+              endDate: _endDate,
+            )))
           : null;
       final allocations = allocationsAsync?.hasValue == true
           ? allocationsAsync!.value!
@@ -610,9 +577,6 @@ class _DepartmentReportScreenState
       final pdfBytes = await _reportExportService.generateInventoryReportPDF(
         devices: devices,
         allocations: allocations,
-        startDate: _startDate,
-        endDate: _endDate,
-        department: _selectedDepartment,
       );
 
       final fileName =
@@ -661,15 +625,15 @@ class _DepartmentReportScreenState
       final devicesAsync = ref.read(devicesProvider);
       if (!devicesAsync.hasValue) return;
 
-      var devices = devicesAsync.value!;
-      if (_selectedDepartment != null) {
-        devices =
-            devices.where((d) => d.department == _selectedDepartment).toList();
-      }
+      final devices = devicesAsync.value!;
 
       // Get allocations for the selected department
       final allocationsAsync = _selectedDepartment != null
-          ? ref.read(departmentAllocationsProvider(_selectedDepartment))
+          ? ref.read(departmentAllocationsProvider((
+              departmentId: _selectedDepartment!,
+              startDate: _startDate,
+              endDate: _endDate,
+            )))
           : null;
       final allocations = allocationsAsync?.hasValue == true
           ? allocationsAsync!.value!
@@ -678,9 +642,6 @@ class _DepartmentReportScreenState
       final csvString = _reportExportService.generateCombinedReportCSV(
         devices: devices,
         allocations: allocations,
-        startDate: _startDate,
-        endDate: _endDate,
-        department: _selectedDepartment,
       );
 
       final fileName =

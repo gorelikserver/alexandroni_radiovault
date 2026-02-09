@@ -18,7 +18,25 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Radio device inventory management system with Hebrew RTL support">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- RTL Support -->
+  <style>
+    body {
+      direction: rtl;
+      font-family: 'Heebo', sans-serif;
+    }
+  </style>
+
+  <!-- Preload fonts -->
+  <link rel="preload" href="assets/fonts/Heebo-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/Heebo-Bold.ttf" as="font" type="font/ttf" crossorigin>
+
+  <!-- Fallback fonts for Hebrew -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@300;400;700&display=swap" rel="stylesheet">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">

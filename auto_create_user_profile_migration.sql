@@ -10,14 +10,28 @@
 -- Function to handle new user creation
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
+DECLARE
+  dept_id UUID;
 BEGIN
+  -- Get department_id from department name if provided
+  IF NEW.raw_user_meta_data->>'department_id' IS NOT NULL THEN
+    dept_id := (NEW.raw_user_meta_data->>'department_id')::UUID;
+  ELSIF NEW.raw_user_meta_data->>'department' IS NOT NULL THEN
+    -- Try to look up department by name (fallback for old format)
+    SELECT id INTO dept_id
+    FROM public.departments
+    WHERE name = NEW.raw_user_meta_data->>'department'
+    LIMIT 1;
+  END IF;
+
   -- Insert new user profile with default values
   INSERT INTO public.users (
     id,
     email,
     full_name,
     role,
-    department,
+    department_id,
+    phone,
     is_active
   )
   VALUES (
@@ -25,7 +39,8 @@ BEGIN
     NEW.email,
     COALESCE(NEW.raw_user_meta_data->>'full_name', 'משתמש חדש'),
     COALESCE(NEW.raw_user_meta_data->>'role', 'user'),
-    COALESCE(NEW.raw_user_meta_data->>'department', 'General'),
+    dept_id,
+    COALESCE(NEW.raw_user_meta_data->>'phone', ''),
     true
   );
   
@@ -59,13 +74,22 @@ GRANT ALL ON public.users TO postgres, service_role;
 -- ============================================================================
 -- This will create profiles for any existing auth users that don't have them
 
-INSERT INTO public.users (id, email, full_name, role, department, is_active)
+INSERT INTO public.users (id, email, full_name, role, department_id, phone, is_active)
 SELECT 
   au.id,
   au.email,
   COALESCE(au.raw_user_meta_data->>'full_name', 'משתמש קיים'),
   COALESCE(au.raw_user_meta_data->>'role', 'user'),
-  COALESCE(au.raw_user_meta_data->>'department', 'General'),
+  CASE 
+    WHEN au.raw_user_meta_data->>'department_id' IS NOT NULL 
+    THEN (au.raw_user_meta_data->>'department_id')::UUID
+    ELSE (
+      SELECT id FROM public.departments 
+      WHERE name = au.raw_user_meta_data->>'department' 
+      LIMIT 1
+    )
+  END,
+  COALESCE(au.raw_user_meta_data->>'phone', ''),
   true
 FROM auth.users au
 LEFT JOIN public.users pu ON au.id = pu.id

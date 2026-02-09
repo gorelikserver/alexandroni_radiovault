@@ -5,7 +5,7 @@ class DeviceAllocation {
   final String deviceId;
   final String userId;
   final int quantity;
-  final String departmentId; // FK to departments table
+  final String? departmentId; // FK to departments table
   final String status; // 'active', 'returned', 'cancelled'
   final String? allocatedBy; // User ID who created the allocation
   final DateTime allocatedAt;
@@ -19,7 +19,7 @@ class DeviceAllocation {
     required this.deviceId,
     required this.userId,
     required this.quantity,
-    required this.departmentId,
+    this.departmentId,
     required this.status,
     this.allocatedBy,
     required this.allocatedAt,

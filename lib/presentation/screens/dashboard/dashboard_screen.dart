@@ -6,8 +6,7 @@ import '../../providers/device_provider.dart';
 import '../../widgets/hebrew_scaffold.dart';
 import '../devices/device_form_screen.dart';
 import '../users/users_list_screen.dart';
-import '../reports/inventory_report_screen.dart';
-import '../reports/zelem_campaign_list_screen.dart';
+import '../reports/reports_menu_screen.dart';
 import '../departments/department_list_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -230,37 +229,20 @@ class DashboardScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            // Reports button for admins
-            if (user?.role.name == 'admin')
-              _QuickActionCard(
-                title: 'דוחות מלאי',
-                icon: Icons.assessment_outlined,
-                color: Colors.green,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const InventoryReportScreen(),
-                    ),
-                  );
-                },
-              ),
-            const SizedBox(height: 12),
-            // ZELEM report button for admins
-            if (user?.role.name == 'admin')
-              _QuickActionCard(
-                title: 'דוח ZELEM - אימות מלאי',
-                icon: Icons.verified_outlined,
-                color: Colors.teal,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ZelemCampaignListScreen(),
-                    ),
-                  );
-                },
-              ),
+            // Reports button for all roles
+            _QuickActionCard(
+              title: AppStrings.reports,
+              icon: Icons.assessment_outlined,
+              color: Colors.green,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ReportsMenuScreen(),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 12),
             // Departments button for admins
             if (user?.role.name == 'admin')

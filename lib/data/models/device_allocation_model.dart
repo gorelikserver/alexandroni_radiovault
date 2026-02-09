@@ -7,7 +7,7 @@ class DeviceAllocationModel extends DeviceAllocation {
     required super.deviceId,
     required super.userId,
     required super.quantity,
-    required super.departmentId,
+    super.departmentId,
     required super.status,
     super.allocatedBy,
     required super.allocatedAt,
@@ -42,7 +42,7 @@ class DeviceAllocationModel extends DeviceAllocation {
       deviceId: json['device_id'] as String,
       userId: json['user_id'] as String,
       quantity: json['quantity'] as int,
-      departmentId: json['department_id'] as String,
+      departmentId: json['department_id'] as String?,
       status: json['status'] as String? ?? 'active',
       allocatedBy: json['allocated_by'] as String?,
       allocatedAt: DateTime.parse(json['allocated_at'] as String),
@@ -50,8 +50,8 @@ class DeviceAllocationModel extends DeviceAllocation {
           ? DateTime.parse(json['returned_at'] as String)
           : null,
       notes: json['notes'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at'] as String) : DateTime.now(),
+      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at'] as String) : DateTime.now(),
     );
   }
 

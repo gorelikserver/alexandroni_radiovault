@@ -57,7 +57,7 @@ class DeviceAllocationRemoteDataSource {
           deviceId: json['device_id'] as String,
           userId: userId,
           quantity: json['quantity'] as int,
-          departmentId: json['department_id'] as String,
+          departmentId: json['department_id'] as String?,
           status: 'active',
           allocatedBy: json['allocated_by'] as String?,
           allocatedAt: DateTime.parse(json['allocated_at'] as String),

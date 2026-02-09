@@ -34,10 +34,13 @@ class StorageService {
             ),
           );
 
-      // Return just the filename (not full URL) since signatures bucket is private
-      // The filename will be used later with proper authentication to download
-      print('✅ Signature uploaded successfully: $fileName');
-      return fileName;
+      // Strip bucket prefix if present (e.g., "signatures/file.png" -> "file.png")
+      final cleanPath = path.startsWith('signatures/') 
+          ? path.substring('signatures/'.length) 
+          : path;
+
+      print('✅ Signature uploaded successfully: $cleanPath');
+      return cleanPath;
     } on StorageException catch (e) {
       print('❌ Storage error uploading signature: ${e.message}');
       throw ServerFailure('Failed to upload signature: ${e.message}');
@@ -71,11 +74,16 @@ class StorageService {
             ),
           );
 
-      // Get public URL
-      final url =
-          _supabase.storage.from('device-photos').getPublicUrl(fileName);
+      // Strip bucket prefix if present (e.g., "device-photos/file.jpg" -> "file.jpg")
+      final cleanPath = path.startsWith('device-photos/') 
+          ? path.substring('device-photos/'.length) 
+          : path;
 
-      print('✅ Device photo uploaded successfully: $fileName');
+      // Get public URL using the clean path
+      final url =
+          _supabase.storage.from('device-photos').getPublicUrl(cleanPath);
+
+      print('✅ Device photo uploaded successfully: $cleanPath');
       return url;
     } on StorageException catch (e) {
       print('❌ Storage error uploading photo: ${e.message}');
@@ -98,7 +106,7 @@ class StorageService {
       final fileName = 'transaction_${transactionNumber}_$timestamp.pdf';
 
       // Upload to documents bucket
-      await _supabase.storage.from('documents').uploadBinary(
+      final path = await _supabase.storage.from('documents').uploadBinary(
             fileName,
             pdfBytes,
             fileOptions: const FileOptions(
@@ -107,12 +115,17 @@ class StorageService {
             ),
           );
 
+      // Strip bucket prefix if present
+      final cleanPath = path.startsWith('documents/') 
+          ? path.substring('documents/'.length) 
+          : path;
+
       // Generate a signed URL valid for 1 year (for long-term access)
       final signedUrl = await _supabase.storage
           .from('documents')
-          .createSignedUrl(fileName, 31536000); // 1 year in seconds
+          .createSignedUrl(cleanPath, 31536000); // 1 year in seconds
 
-      print('✅ PDF uploaded successfully: $fileName');
+      print('✅ PDF uploaded successfully: $cleanPath');
       return signedUrl;
     } on StorageException catch (e) {
       print('❌ Storage error uploading PDF: ${e.message}');
@@ -126,12 +139,10 @@ class StorageService {
   /// Get a signed URL for private documents (valid for 1 hour)
   Future<String> getSignedPDFUrl(String filePath) async {
     try {
-      // Extract just the filename from the full URL
-      final fileName = filePath.split('/').last;
-
+      // Use the path as-is (it's already the correct storage path)
       final signedUrl = await _supabase.storage
           .from('documents')
-          .createSignedUrl(fileName, 3600); // 1 hour expiry
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
 
       return signedUrl;
     } on StorageException catch (e) {
@@ -149,15 +160,36 @@ class StorageService {
     required String filePath,
   }) async {
     try {
-      // Extract filename from URL if full URL provided
-      final fileName =
-          filePath.contains('/') ? filePath.split('/').last : filePath;
+      // Extract just the filename if a full URL was provided
+      String cleanPath = filePath;
+      if (filePath.contains('://')) {
+        // Full URL - extract the path after the bucket name
+        final bucketSegment = '/object/public/$bucket/';
+        final signedSegment = '/object/sign/$bucket/';
+        if (filePath.contains(bucketSegment)) {
+          cleanPath = Uri.decodeFull(
+              filePath.split(bucketSegment).last.split('?').first);
+        } else if (filePath.contains(signedSegment)) {
+          cleanPath = Uri.decodeFull(
+              filePath.split(signedSegment).last.split('?').first);
+        } else {
+          // Try extracting last path segment
+          cleanPath = Uri.parse(filePath).pathSegments.last;
+        }
+      }
+      // Also strip bucket prefix if present
+      if (cleanPath.startsWith('$bucket/')) {
+        cleanPath = cleanPath.substring('$bucket/'.length);
+      }
 
-      final bytes = await _supabase.storage.from(bucket).download(fileName);
+      print('📥 Downloading from bucket "$bucket": $cleanPath');
 
+      final bytes = await _supabase.storage.from(bucket).download(cleanPath);
+      print('✅ Downloaded ${bytes.length} bytes');
       return bytes;
     } on StorageException catch (e) {
-      print('❌ Storage error downloading file: ${e.message}');
+      print('❌ Storage error downloading file from "$bucket": ${e.message}');
+      print('   filePath was: $filePath');
       throw ServerFailure('Failed to download file: ${e.message}');
     } catch (e) {
       print('❌ Unexpected error downloading file: $e');
@@ -171,13 +203,10 @@ class StorageService {
     required String filePath,
   }) async {
     try {
-      // Extract filename from URL if full URL provided
-      final fileName =
-          filePath.contains('/') ? filePath.split('/').last : filePath;
+      // Use the path as-is (it's already the correct storage path)
+      await _supabase.storage.from(bucket).remove([filePath]);
 
-      await _supabase.storage.from(bucket).remove([fileName]);
-
-      print('✅ File deleted successfully: $fileName');
+      print('✅ File deleted successfully: $filePath');
     } on StorageException catch (e) {
       print('❌ Storage error deleting file: ${e.message}');
       throw ServerFailure('Failed to delete file: ${e.message}');

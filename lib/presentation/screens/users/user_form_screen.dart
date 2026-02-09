@@ -412,12 +412,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
 
     return departmentsAsync.when(
       data: (departments) {
-        final activeDepartments =
-            departments.where((d) => d.isActive).toList();
+        final activeDepartments = departments.where((d) => d.isActive).toList();
 
         final validDepartmentId = _selectedDepartmentId != null &&
-                activeDepartments
-                    .any((d) => d.id == _selectedDepartmentId)
+                activeDepartments.any((d) => d.id == _selectedDepartmentId)
             ? _selectedDepartmentId
             : null;
 
